@@ -2,7 +2,7 @@
 --[[
 	BELLA HUB
 	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Créditos
-	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal (trocam ao vivo)
+	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal, Bella (trocam ao vivo)
 	Idiomas: PT-BR / EN-US (trocam ao vivo)
 	Intro: logo dourado (3 barras + nome) antes do hub. Toque/clique pula.
 	Atalho: RightShift (PC) ou botão "B" flutuante (mobile) para ocultar/mostrar
@@ -163,8 +163,30 @@ local Themes = {
 			Color3.fromRGB(222, 48, 62),
 		},
 	},
+	bella = {
+		Colors = {
+			Background = Color3.fromRGB(255, 226, 238),
+			Sidebar = Color3.fromRGB(255, 208, 227),
+			Card = Color3.fromRGB(255, 240, 246),
+			CardHover = Color3.fromRGB(255, 218, 234),
+			Stroke = Color3.fromRGB(255, 158, 200),
+			Text = Color3.fromRGB(122, 24, 70),
+			SubText = Color3.fromRGB(176, 76, 128),
+			Accent = Color3.fromRGB(238, 64, 146),
+			AccentText = Color3.fromRGB(255, 255, 255),
+			Accent2 = Color3.fromRGB(214, 40, 120),
+			Brand = Color3.fromRGB(238, 64, 146),
+		},
+		Gradient = {
+			Color3.fromRGB(255, 120, 180),
+			Color3.fromRGB(255, 205, 228),
+			Color3.fromRGB(238, 64, 146),
+			Color3.fromRGB(255, 205, 228),
+			Color3.fromRGB(255, 120, 180),
+		},
+	},
 }
-local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween", "natal" }
+local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween", "natal", "bella" }
 
 -- Tabela viva: sempre contém as cores do tema ativo
 local Theme = table.clone(Themes.premium.Colors)
@@ -269,6 +291,8 @@ local Localization = {
 		Theme_halloween_desc = "Noite assombrada com teias, abóboras, aranhas e morcegos.",
 		Theme_natal = "Natal",
 		Theme_natal_desc = "Noite de Natal com árvore, chaminé, meias, gorro do Papai Noel e neve caindo.",
+		Theme_bella = "Bella",
+		Theme_bella_desc = "Tudo rosa com a gatinha estilo Hello Kitty, laços nas bordas e sininhos rosas.",
 		Apply = "Aplicar",
 		Active = "Ativo",
 		SizeTitle = "TAMANHO DA INTERFACE",
@@ -336,6 +360,8 @@ local Localization = {
 		Theme_halloween_desc = "Haunted night with cobwebs, pumpkins, spiders and bats.",
 		Theme_natal = "Christmas",
 		Theme_natal_desc = "Christmas night with a tree, chimney, stockings, Santa hat and falling snow.",
+		Theme_bella = "Bella",
+		Theme_bella_desc = "All pink with the Hello Kitty style cat, bows on the borders and pink bells.",
 		Apply = "Apply",
 		Active = "Active",
 		SizeTitle = "INTERFACE SIZE",
@@ -428,7 +454,32 @@ local Scripts = {
 		Rgb = true,
 		Url = "https://raw.githubusercontent.com/tienkhanh1/Venyx/main/VenyxHub",
 	},
+	{
+		Id = "figgyhub",
+		Name = "Figgy Hub",
+		Game = "steal",
+		Section = "best",
+		TagKey = "TagBest",
+		Rgb = true,
+		Url = "https://raw.githubusercontent.com/Figgyscript/Figgy/main/Figgyhub",
+	},
 	-- Steal a Egg: os médios
+	{
+		Id = "limbohub",
+		Name = "Limbo Hub",
+		Game = "steal",
+		Section = "medium",
+		TagKey = "TagMedium",
+		Url = "https://limbohub.my.id/loader.lua",
+	},
+	{
+		Id = "pulse",
+		Name = "Pulse",
+		Game = "steal",
+		Section = "medium",
+		TagKey = "TagMedium",
+		Url = "https://raw.githubusercontent.com/PulseZax/Loader/refs/heads/main/.lua",
+	},
 	{ Id = "lennon", Name = "Lennon", Game = "steal", Section = "medium", TagKey = "TagMedium", Blocked = true },
 	{ Id = "miranda", Name = "Miranda", Game = "steal", Section = "medium", TagKey = "TagMedium", Blocked = true },
 	-- The Strongest Battlegrounds
@@ -1619,6 +1670,341 @@ function Xmas.badge(parent: Instance, width: number, props: { [string]: any }?)
 end
 
 --------------------------------------------------------------------
+-- BELLA (estilo Hello Kitty): gatinha, laços, sinos e corações desenhados com Frames
+--------------------------------------------------------------------
+local BL = {
+	Pink = Color3.fromRGB(255, 92, 162),
+	PinkDark = Color3.fromRGB(214, 40, 120),
+	PinkLight = Color3.fromRGB(255, 176, 212),
+	PinkPale = Color3.fromRGB(255, 226, 240),
+	White = Color3.fromRGB(255, 255, 255),
+	Outline = Color3.fromRGB(70, 30, 52),
+	Eye = Color3.fromRGB(34, 18, 28),
+	Nose = Color3.fromRGB(255, 214, 70),
+	Bell = Color3.fromRGB(255, 126, 184),
+	BellDark = Color3.fromRGB(196, 44, 116),
+}
+local Bella = {}
+local bellaLoops = {} -- animações do tema Bella (só rodam com o tema ativo)
+
+local function bellaLoop(instance: Instance, info: TweenInfo, goal: { [string]: any })
+	local looping = TweenService:Create(instance, info, goal)
+	table.insert(bellaLoops, looping)
+	table.insert(loopTweens, looping)
+	return looping
+end
+
+-- Laço rosa (duas asas, nó central e pontas da fita)
+function Bella.bow(parent: Instance, size: number, props: { [string]: any }?, z: number?)
+	local w = size
+	local h = math.floor(size * 0.7)
+	local base = z or 1
+	local holder = create("Frame", {
+		Name = "Bow",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	-- pontas da fita
+	for _, side in ipairs({ -1, 1 }) do
+		create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromOffset(w / 2 + side * w * 0.06, h * 0.5),
+			Size = UDim2.fromOffset(math.max(2, w * 0.15), h * 0.52),
+			Rotation = side * -16,
+			BackgroundColor3 = BL.PinkDark,
+			BorderSizePixel = 0,
+			ZIndex = base,
+			Parent = holder,
+		}, { corner(math.max(1, math.floor(w * 0.03))) })
+	end
+
+	-- asas com contorno e reflexo
+	for _, side in ipairs({ -1, 1 }) do
+		local wing = blob(holder, w / 2 + side * w * 0.25, h * 0.5, w * 0.52, h * 0.74, BL.Pink, 0, base + 1)
+		wing.Rotation = side * -10
+		create("UIStroke", {
+			Color = BL.PinkDark,
+			Thickness = 1,
+			Transparency = 0.15,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Parent = wing,
+		})
+		local shine = blob(holder, w / 2 + side * w * 0.27, h * 0.44, w * 0.26, h * 0.3, BL.PinkLight, 0.25, base + 2)
+		shine.Rotation = side * -10
+	end
+
+	-- nó central
+	blob(holder, w / 2, h * 0.5, w * 0.22, h * 0.4, BL.PinkDark, 0, base + 3)
+	blob(holder, w / 2 - w * 0.02, h * 0.44, w * 0.08, h * 0.14, BL.PinkLight, 0.3, base + 4)
+	return holder
+end
+
+-- Sino rosa pendurado (swingDelay != nil: balança quando o tema está ativo)
+function Bella.bell(parent: Instance, size: number, props: { [string]: any }?, swingDelay: number?)
+	local w = size
+	local h = math.floor(size * 1.25)
+	local holder = create("Frame", {
+		Name = "Bell",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	-- argola
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(w / 2, w * 0.12),
+		Size = UDim2.fromOffset(w * 0.34, w * 0.34),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = holder,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		create("UIStroke", {
+			Color = BL.BellDark,
+			Thickness = math.max(1, w * 0.07),
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}),
+	})
+
+	-- corpo, reflexo, fenda e furo
+	local body = blob(holder, w / 2, w * 0.7, w * 0.92, w * 0.92, BL.Bell, 0, 2)
+	create("UIStroke", {
+		Color = BL.BellDark,
+		Thickness = 1,
+		Transparency = 0.25,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = body,
+	})
+	local shine = blob(holder, w * 0.34, w * 0.5, w * 0.22, w * 0.14, BL.White, 0.3, 3)
+	shine.Rotation = -35
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(w / 2, w * 0.94),
+		Size = UDim2.fromOffset(w * 0.7, math.max(1, w * 0.07)),
+		BackgroundColor3 = BL.BellDark,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = holder,
+	}, { corner(1) })
+	blob(holder, w / 2, w * 1.04, math.max(2, w * 0.13), math.max(2, w * 0.13), BL.BellDark, 0, 3)
+
+	if swingDelay then
+		holder.Rotation = -12
+		bellaLoop(
+			holder,
+			TweenInfo.new(1 + (size % 3) * 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, swingDelay),
+			{ Rotation = 12 }
+		)
+	end
+	return holder
+end
+
+-- Coração (dois círculos + losango). CanvasGroup: a transparência vale para o coração inteiro
+function Bella.heart(parent: Instance, x: number, y: number, size: number, color: Color3, transparency: number?, z: number?)
+	local holder = create("CanvasGroup", {
+		Name = "Heart",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		GroupTransparency = transparency or 0,
+		ZIndex = z or 1,
+		Parent = parent,
+	})
+	local c = size / 2
+	blob(holder, c - size * 0.225, c - size * 0.1, size * 0.55, size * 0.55, color, 0, 1)
+	blob(holder, c + size * 0.225, c - size * 0.1, size * 0.55, size * 0.55, color, 0, 1)
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(c, c + size * 0.04),
+		Size = UDim2.fromOffset(size * 0.62, size * 0.62),
+		Rotation = 45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = holder,
+	})
+	return holder
+end
+
+-- Brilho em cruz (twinkle)
+function Bella.sparkle(parent: Instance, x: number, y: number, size: number, color: Color3, z: number?)
+	local holder = create("CanvasGroup", {
+		Name = "Sparkle",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(size, size),
+		BackgroundTransparency = 1,
+		ZIndex = z or 1,
+		Parent = parent,
+	})
+	local thickness = math.max(1.5, size * 0.14)
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0, thickness, 1, 0),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 0, 0, thickness),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size * 0.4, size * 0.4),
+		Rotation = 45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = holder,
+	})
+	return holder
+end
+
+-- Gatinha estilo Hello Kitty: orelhas, cabeça, olhos, nariz, bigodes e laço rosa
+function Bella.kitty(parent: Instance, size: number, props: { [string]: any }?)
+	local w = size
+	local h = math.floor(size * 0.86)
+	local outline = size >= 90 and 2 or (size >= 40 and 1.5 or 1)
+	local holder = create("Frame", {
+		Name = "Kitty",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	local function outlined(frame: Instance)
+		create("UIStroke", {
+			Color = BL.Outline,
+			Thickness = outline,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Parent = frame,
+		})
+	end
+
+	-- orelhas (losangos atrás da cabeça: só a ponta aparece)
+	for _, ex in ipairs({ 0.2, 0.8 }) do
+		local side = w * 0.27
+		local ear = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(w * ex, w * 0.21),
+			Size = UDim2.fromOffset(side, side),
+			Rotation = 45,
+			BackgroundColor3 = BL.White,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+			Parent = holder,
+		}, { corner(math.max(1, math.floor(side * 0.14))) })
+		outlined(ear)
+		create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(w * ex, w * 0.225),
+			Size = UDim2.fromOffset(side * 0.5, side * 0.5),
+			Rotation = 45,
+			BackgroundColor3 = BL.PinkLight,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = holder,
+		}, { corner(1) })
+	end
+
+	-- cabeça
+	local head = blob(holder, w / 2, w * 0.51, w, w * 0.7, BL.White, 0, 3)
+	outlined(head)
+
+	-- olhos e nariz
+	for _, ex in ipairs({ 0.27, 0.73 }) do
+		blob(holder, w * ex, w * 0.52, math.max(2, w * 0.07), math.max(2.5, w * 0.095), BL.Eye, 0, 4)
+	end
+	local nose = blob(holder, w / 2, w * 0.605, math.max(3, w * 0.13), math.max(2, w * 0.085), BL.Nose, 0, 4)
+	create("UIStroke", {
+		Color = BL.Outline,
+		Thickness = math.max(1, outline * 0.6),
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = nose,
+	})
+
+	-- bigodes (3 de cada lado)
+	local whisker = math.max(1, outline * 0.75)
+	for _, spec in ipairs({
+		{ 0.13, 0.57, -0.09, 0.49 },
+		{ 0.11, 0.645, -0.11, 0.65 },
+		{ 0.13, 0.72, -0.09, 0.8 },
+	}) do
+		line(holder, w * spec[1], w * spec[2], w * spec[3], w * spec[4], whisker, BL.Outline, 0, 4)
+		line(holder, w * (1 - spec[1]), w * spec[2], w * (1 - spec[3]), w * spec[4], whisker, BL.Outline, 0, 4)
+	end
+
+	-- laço rosa na orelha direita
+	Bella.bow(holder, w * 0.42, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(w * 0.77, w * 0.2),
+		Rotation = 12,
+		ZIndex = 6,
+	})
+	return holder
+end
+
+-- Prévia do tema Bella: fundo rosa com a gatinha
+function Bella.badge(parent: Instance, width: number, props: { [string]: any }?)
+	local height = math.floor(width * 0.7 + 0.5)
+	local badge = create("CanvasGroup", {
+		Name = "Badge_bella",
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Color3.fromRGB(255, 200, 224),
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, {
+		corner(math.max(2, math.floor(width / 16))),
+		create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+		}, {
+			create("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 232, 243)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 160, 204)),
+				}),
+			}),
+		}),
+	})
+	for key, value in pairs(props or {}) do
+		badge[key] = value
+	end
+
+	for _, dot in ipairs({ { 0.14, 0.22, 7 }, { 0.86, 0.78, 9 }, { 0.9, 0.2, 5 }, { 0.1, 0.8, 6 } }) do
+		blob(badge, width * dot[1], height * dot[2], dot[3], dot[3], BL.White, 0.45, 1)
+	end
+	Bella.kitty(badge, width * 0.54, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(width * 0.5, height * 0.54),
+	})
+	return badge
+end
+
+--------------------------------------------------------------------
 -- NOTIFICAÇÕES
 --------------------------------------------------------------------
 local notificationContainer = create("Frame", {
@@ -2035,12 +2421,13 @@ local function refreshBackground()
 	local photoActive = currentTheme == "jn" and backgroundImage.Image ~= ""
 	local halloweenActive = currentTheme == "halloween"
 	local natalActive = currentTheme == "natal"
+	local bellaActive = currentTheme == "bella"
 	tween(backgroundImage, 0.4, { ImageTransparency = photoActive and 0.45 or 1 })
 
 	local panelTransparency = 0
 	if photoActive then
 		panelTransparency = 0.3
-	elseif halloweenActive or natalActive then
+	elseif halloweenActive or natalActive or bellaActive then
 		panelTransparency = 0.36
 	end
 	for _, surface in ipairs(translucentSurfaces) do
@@ -2493,6 +2880,200 @@ do
 	addRefresher(refreshChristmas)
 end
 
+--------------------------------------------------------------------
+-- BELLA: cenário, decoração e laços nas bordas (só ativo no tema Bella)
+--------------------------------------------------------------------
+do
+	local bellaBackdrop = create("CanvasGroup", {
+		Name = "BellaBackdrop",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 0,
+		Parent = window,
+	})
+	local bellaFront = create("CanvasGroup", {
+		Name = "BellaFront",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 8,
+		Parent = window,
+	})
+	-- Overlay sem recorte: os laços ficam pendurados nas bordas da janela
+	local bellaOverlay = create("Frame", {
+		Name = "BellaOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 12,
+		Parent = hub,
+	})
+
+	---------------- CENÁRIO ----------------
+	create("Frame", {
+		Name = "Sky",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = bellaBackdrop,
+	}, {
+		create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 230, 242)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255, 206, 228)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 170, 208)),
+			}),
+		}),
+	})
+
+	local rng = Random.new(1111)
+
+	-- bolinhas
+	for _ = 1, 26 do
+		local diameter = rng:NextInteger(6, 20)
+		blob(bellaBackdrop, rng:NextInteger(8, BASE_WIDTH - 8), rng:NextInteger(8, BASE_HEIGHT - 8), diameter, diameter, BL.White, rng:NextNumber(0.55, 0.82), 1)
+	end
+
+	-- gatinha grande, suave, no canto inferior direito
+	local bigKitty = create("CanvasGroup", {
+		Name = "BigKitty",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 0.5,
+		ZIndex = 2,
+		Parent = bellaBackdrop,
+	})
+	Bella.kitty(bigKitty, 150, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(626, 352),
+	})
+
+	-- corações flutuando
+	for index = 1, 10 do
+		local size = rng:NextInteger(12, 24)
+		local x = rng:NextInteger(190, BASE_WIDTH - 20)
+		local y = rng:NextInteger(70, BASE_HEIGHT - 20)
+		local heart = Bella.heart(bellaBackdrop, x, y, size, index % 2 == 0 and BL.White or BL.PinkLight, rng:NextNumber(0.35, 0.65), 3)
+		bellaLoop(
+			heart,
+			TweenInfo.new(rng:NextNumber(2.2, 4), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromOffset(x, y - rng:NextInteger(6, 12)) }
+		)
+	end
+
+	-- brilhos piscando
+	for _ = 1, 8 do
+		local sparkle = Bella.sparkle(bellaBackdrop, rng:NextInteger(190, BASE_WIDTH - 12), rng:NextInteger(64, BASE_HEIGHT - 12), rng:NextInteger(8, 14), BL.White, 3)
+		bellaLoop(
+			sparkle,
+			TweenInfo.new(rng:NextNumber(0.8, 1.8), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ GroupTransparency = 0.85 }
+		)
+	end
+
+	---------------- DECORAÇÃO DA FRENTE ----------------
+	-- guirlanda de sinos e laços pendurada na barra superior
+	local ropeX1, ropeX2, ropeY0, ropeSag = 236, 508, 1, 8
+	local function ropePoint(u: number)
+		return ropeX1 + (ropeX2 - ropeX1) * u, ropeY0 + ropeSag * 4 * u * (1 - u)
+	end
+
+	do
+		local previousX, previousY = ropePoint(0)
+		for step = 1, 16 do
+			local x, y = ropePoint(step / 16)
+			line(bellaFront, previousX, previousY, x, y, 2.5, BL.Pink, 0, 3)
+			previousX, previousY = x, y
+		end
+
+		for index, u in ipairs({ 0.1, 0.3, 0.5, 0.7, 0.9 }) do
+			local x, y = ropePoint(u)
+			Bella.bell(bellaFront, 14, { Position = UDim2.fromOffset(x, y + 1), ZIndex = 5 }, index * 0.17)
+		end
+
+		for _, u in ipairs({ 0.2, 0.4, 0.6, 0.8 }) do
+			local x, y = ropePoint(u)
+			Bella.bow(bellaFront, 20, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(x, y + 3),
+				ZIndex = 6,
+			})
+		end
+	end
+
+	-- gatinha, laço, sino e coração no pé da barra lateral
+	Bella.kitty(bellaFront, 46, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(44, 398),
+		ZIndex = 4,
+	})
+	Bella.bow(bellaFront, 22, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(96, 384),
+		Rotation = -12,
+		ZIndex = 4,
+	})
+	Bella.bell(bellaFront, 14, { Position = UDim2.fromOffset(126, 370), ZIndex = 4 }, 0.3)
+	do
+		local sideHeart = Bella.heart(bellaFront, 148, 388, 12, BL.Pink, 0, 4)
+		bellaLoop(
+			sideHeart,
+			TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Position = UDim2.fromOffset(148, 383) }
+		)
+	end
+
+	---------------- LAÇOS NAS BORDAS ----------------
+	for _, spec in ipairs({
+		{ pos = UDim2.new(0, -4, 0, -3), size = 40, rot = -20 }, -- cantos
+		{ pos = UDim2.new(1, 6, 0, -3), size = 40, rot = 20 },
+		{ pos = UDim2.new(0, -4, 1, 3), size = 40, rot = 20 },
+		{ pos = UDim2.new(1, 4, 1, 3), size = 40, rot = -20 },
+		{ pos = UDim2.new(0, -2, 0.5, 0), size = 28, rot = -8 }, -- meio das laterais
+		{ pos = UDim2.new(1, 2, 0.5, 0), size = 28, rot = 8 },
+		{ pos = UDim2.new(0.5, 0, 1, 2), size = 30, rot = 0 }, -- embaixo
+		{ pos = UDim2.new(0.25, 0, 1, 2), size = 22, rot = -6 },
+		{ pos = UDim2.new(0.75, 0, 1, 2), size = 22, rot = 6 },
+	}) do
+		Bella.bow(bellaOverlay, spec.size, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = spec.pos,
+			Rotation = spec.rot,
+		})
+	end
+
+	---------------- ATIVAR / DESATIVAR O TEMA ----------------
+	local function refreshBella()
+		local active = currentTheme == "bella"
+		bellaOverlay.Visible = active
+		if active then
+			bellaBackdrop.Visible = true
+			bellaFront.Visible = true
+			tween(bellaBackdrop, 0.5, { GroupTransparency = 0 })
+			tween(bellaFront, 0.5, { GroupTransparency = 0 })
+			for _, loop in ipairs(bellaLoops) do
+				loop:Play()
+			end
+		else
+			tween(bellaBackdrop, 0.4, { GroupTransparency = 1 })
+			tween(bellaFront, 0.4, { GroupTransparency = 1 }).Completed:Once(function()
+				if currentTheme ~= "bella" then
+					bellaBackdrop.Visible = false
+					bellaFront.Visible = false
+					for _, loop in ipairs(bellaLoops) do
+						loop:Pause()
+					end
+				end
+			end)
+		end
+	end
+	addRefresher(refreshBella)
+end
+
 -- Borda luminosa animada
 local borderStroke = stroke(Color3.new(1, 1, 1), 2)
 local borderGradient = addThemeGradient(create("UIGradient", { Rotation = 0, Parent = borderStroke }))
@@ -2608,6 +3189,9 @@ do
 	local topbarTree = Xmas.tree(brandRow, 28, { LayoutOrder = 3 })
 	table.insert(miniFlags, { Flag = topbarTree, Kind = "natal" })
 	topbarTree.Visible = false
+	local topbarKitty = Bella.kitty(brandRow, 34, { LayoutOrder = 3 })
+	table.insert(miniFlags, { Flag = topbarKitty, Kind = "bella" })
+	topbarKitty.Visible = false
 end
 
 -- Controles (idioma, minimizar, fechar)
@@ -2849,6 +3433,9 @@ do
 	local cardTree = Xmas.tree(userCard, 34, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0) })
 	table.insert(miniFlags, { Flag = cardTree, Kind = "natal" })
 	cardTree.Visible = false
+	local cardKitty = Bella.kitty(userCard, 34, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0) })
+	table.insert(miniFlags, { Flag = cardKitty, Kind = "bella" })
+	cardKitty.Visible = false
 end
 
 local content = create("Frame", {
@@ -3177,9 +3764,16 @@ for _, info in ipairs(Games) do
 		end
 
 		createSectionLabel(scroll, "Section_Medium", nextOrder())
+		-- médios que funcionam
+		for _, entry in ipairs(Scripts) do
+			if entry.Game == "steal" and entry.Section == "medium" and not entry.Blocked then
+				createCard(scroll, entry, nextOrder())
+			end
+		end
+		-- aviso + médios bloqueados (Lennon e Miranda)
 		createNotice(scroll, nextOrder())
 		for _, entry in ipairs(Scripts) do
-			if entry.Game == "steal" and entry.Section == "medium" then
+			if entry.Game == "steal" and entry.Section == "medium" and entry.Blocked then
 				createCard(scroll, entry, nextOrder())
 			end
 		end
@@ -3239,6 +3833,8 @@ for index, themeId in ipairs(ThemeOrder) do
 		buildHalloweenBadge(card, 76, previewProps)
 	elseif themeId == "natal" then
 		Xmas.badge(card, 76, previewProps)
+	elseif themeId == "bella" then
+		Bella.badge(card, 76, previewProps)
 	else
 		buildFlag(themeId, card, 76, previewProps)
 	end
@@ -3368,6 +3964,14 @@ local creditsCard = registerSurface(create("Frame", {
 	BorderSizePixel = 0,
 	Parent = creditsPage,
 }, { corner(18), stroke(HESTIA_PINK, 1.5, 0.35) }))
+
+-- No tema Bella (claro) o cartão fica ameixa escuro para o "By Hestia" rosa continuar legível
+local function refreshCreditsCard()
+	tween(creditsCard, 0.35, {
+		BackgroundColor3 = currentTheme == "bella" and Color3.fromRGB(92, 22, 64) or Theme.Card,
+	})
+end
+addRefresher(refreshCreditsCard)
 
 -- Brilhos rosa pulsando atrás do nome (cores fixas, não seguem o tema)
 local glowOuter = create("Frame", {
@@ -3718,18 +4322,16 @@ end
 -- Botão flutuante (essencial no mobile, onde não existe RightShift)
 do
 	local toggleStroke = stroke(R("Accent2"), 1.5)
-	local toggleButton = create("TextButton", {
+	local toggleButton = create("ImageButton", {
 		Name = "Toggle",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.5, 0),
-		Size = UDim2.fromOffset(44, 44),
+		Size = UDim2.fromOffset(48, 48),
 		BackgroundColor3 = R("Accent"),
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 20,
-		TextColor3 = R("AccentText"),
-		Text = "B",
+		Image = "rbxassetid://110471430753205",
+		ScaleType = Enum.ScaleType.Crop,
 		Parent = gui,
 	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }), toggleStroke })
 
@@ -3761,6 +4363,7 @@ local function destroyHub()
 	table.clear(loopTweens)
 	table.clear(halloweenLoops)
 	table.clear(xmasLoops)
+	table.clear(bellaLoops)
 	for _, connection in ipairs(connections) do
 		connection:Disconnect()
 	end
