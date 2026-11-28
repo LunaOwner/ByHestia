@@ -2,7 +2,7 @@
 --[[
 	BELLA HUB
 	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Créditos
-	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween (trocam ao vivo)
+	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal (trocam ao vivo)
 	Idiomas: PT-BR / EN-US (trocam ao vivo)
 	Intro: logo dourado (3 barras + nome) antes do hub. Toque/clique pula.
 	Atalho: RightShift (PC) ou botão "B" flutuante (mobile) para ocultar/mostrar
@@ -141,8 +141,30 @@ local Themes = {
 			Color3.fromRGB(255, 128, 26),
 		},
 	},
+	natal = {
+		Colors = {
+			Background = Color3.fromRGB(8, 18, 16),
+			Sidebar = Color3.fromRGB(11, 26, 21),
+			Card = Color3.fromRGB(18, 40, 30),
+			CardHover = Color3.fromRGB(28, 62, 44),
+			Stroke = Color3.fromRGB(46, 120, 74),
+			Text = Color3.fromRGB(255, 250, 245),
+			SubText = Color3.fromRGB(176, 216, 192),
+			Accent = Color3.fromRGB(222, 48, 62),
+			AccentText = Color3.fromRGB(255, 255, 255),
+			Accent2 = Color3.fromRGB(70, 200, 112),
+			Brand = Color3.fromRGB(232, 62, 74),
+		},
+		Gradient = {
+			Color3.fromRGB(222, 48, 62),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(40, 170, 90),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(222, 48, 62),
+		},
+	},
 }
-local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween" }
+local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween", "natal" }
 
 -- Tabela viva: sempre contém as cores do tema ativo
 local Theme = table.clone(Themes.premium.Colors)
@@ -245,6 +267,8 @@ local Localization = {
 		Theme_jn_desc = "Amarelo e vermelho com a foto de fundo da Jn Scripts.",
 		Theme_halloween = "Halloween",
 		Theme_halloween_desc = "Noite assombrada com teias, abóboras, aranhas e morcegos.",
+		Theme_natal = "Natal",
+		Theme_natal_desc = "Noite de Natal com árvore, chaminé, meias, gorro do Papai Noel e neve caindo.",
 		Apply = "Aplicar",
 		Active = "Ativo",
 		SizeTitle = "TAMANHO DA INTERFACE",
@@ -310,6 +334,8 @@ local Localization = {
 		Theme_jn_desc = "Yellow and red with the Jn Scripts background photo.",
 		Theme_halloween = "Halloween",
 		Theme_halloween_desc = "Haunted night with cobwebs, pumpkins, spiders and bats.",
+		Theme_natal = "Christmas",
+		Theme_natal_desc = "Christmas night with a tree, chimney, stockings, Santa hat and falling snow.",
 		Apply = "Apply",
 		Active = "Active",
 		SizeTitle = "INTERFACE SIZE",
@@ -392,6 +418,15 @@ local Scripts = {
 		TagKey = "TagBest",
 		Rgb = true,
 		Url = "https://raw.githubusercontent.com/tienkhanh1/spicy/main/Chilli.lua",
+	},
+	{
+		Id = "venyxhub",
+		Name = "Venyx Hub",
+		Game = "steal",
+		Section = "best",
+		TagKey = "TagBest",
+		Rgb = true,
+		Url = "https://raw.githubusercontent.com/tienkhanh1/Venyx/main/VenyxHub",
 	},
 	-- Steal a Egg: os médios
 	{ Id = "lennon", Name = "Lennon", Game = "steal", Section = "medium", TagKey = "TagMedium", Blocked = true },
@@ -679,6 +714,8 @@ local notify
 local setTheme
 local setLanguage
 local setSizeMode
+local onWindowDragged
+local updateSnowState
 
 --------------------------------------------------------------------
 -- FOTO DE FUNDO (tema Jn Scripts)
@@ -1216,6 +1253,372 @@ local function buildHalloweenBadge(parent: Instance, width: number, props: { [st
 end
 
 --------------------------------------------------------------------
+-- NATAL: peças desenhadas com Frames (árvore, gorro, chaminé, meias, bolas de neve)
+--------------------------------------------------------------------
+local XM = {
+	Red = Color3.fromRGB(214, 40, 52),
+	RedDark = Color3.fromRGB(150, 22, 36),
+	Green = Color3.fromRGB(28, 140, 72),
+	GreenDark = Color3.fromRGB(16, 84, 48),
+	GreenLight = Color3.fromRGB(70, 190, 105),
+	Gold = Color3.fromRGB(255, 214, 70),
+	Blue = Color3.fromRGB(80, 160, 255),
+	Snow = Color3.fromRGB(246, 251, 255),
+	SnowShade = Color3.fromRGB(190, 210, 235),
+	Trunk = Color3.fromRGB(104, 66, 38),
+	Brick = Color3.fromRGB(176, 66, 52),
+	BrickDark = Color3.fromRGB(116, 38, 32),
+	Smoke = Color3.fromRGB(205, 210, 222),
+	Pine = Color3.fromRGB(14, 62, 46),
+}
+local Xmas = {}
+local xmasLoops = {} -- animações do Natal (só rodam com o tema ativo)
+
+local function xmasLoop(instance: Instance, info: TweenInfo, goal: { [string]: any })
+	local looping = TweenService:Create(instance, info, goal)
+	table.insert(xmasLoops, looping)
+	table.insert(loopTweens, looping)
+	return looping
+end
+
+-- Triângulo feito com fatias horizontais (Frame não tem formato triangular)
+function Xmas.slicedTriangle(parent: Instance, cx: number, topY: number, baseW: number, height: number, color: Color3, zIndex: number?, bend: number?)
+	local rows = math.max(4, math.floor(height / 2))
+	local rowHeight = height / rows
+	for row = 0, rows - 1 do
+		local t = (row + 0.5) / rows
+		local shift = (bend or 0) * (1 - t) ^ 2
+		create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromOffset(cx + shift, topY + row * rowHeight),
+			Size = UDim2.fromOffset(math.max(1, baseW * t), rowHeight + 0.75),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			ZIndex = zIndex or 1,
+			Parent = parent,
+		})
+	end
+end
+
+-- Árvore de Natal com estrela e bolas coloridas (twinkle = luzes piscando)
+function Xmas.tree(parent: Instance, size: number, props: { [string]: any }?, twinkle: boolean?)
+	local w = size
+	local h = math.floor(size * 1.2)
+	local holder = create("Frame", {
+		Name = "XmasTree",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(w * 0.5, h),
+		Size = UDim2.fromOffset(math.max(3, w * 0.16), math.max(3, h * 0.16)),
+		BackgroundColor3 = XM.Trunk,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = holder,
+	})
+
+	local tiers = {
+		{ 0.08, 0.34, 0.50, XM.GreenLight },
+		{ 0.26, 0.34, 0.74, XM.Green },
+		{ 0.44, 0.40, 0.98, XM.Green },
+	}
+	for index, tier in ipairs(tiers) do
+		Xmas.slicedTriangle(holder, w / 2, h * tier[1], w * tier[3], h * tier[2], tier[4], 1 + index)
+	end
+
+	-- estrela dourada
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(w * 0.5, h * 0.07),
+		Size = UDim2.fromOffset(math.max(3, w * 0.14), math.max(3, w * 0.14)),
+		Rotation = 45,
+		BackgroundColor3 = XM.Gold,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+		Parent = holder,
+	})
+
+	-- bolas
+	local ornaments = {
+		{ 0.50, 0.36, XM.Red }, { 0.36, 0.55, XM.Gold }, { 0.66, 0.58, XM.Blue },
+		{ 0.28, 0.78, XM.Red }, { 0.52, 0.74, XM.Gold }, { 0.74, 0.82, XM.Red },
+	}
+	for index, ornament in ipairs(ornaments) do
+		local ball = blob(holder, w * ornament[1], h * ornament[2], math.max(3, w * 0.15), math.max(3, w * 0.15), ornament[3], 0, 5)
+		if twinkle and index % 2 == 0 then
+			xmasLoop(ball, TweenInfo.new(0.55 + index * 0.13, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.75 })
+		end
+	end
+	return holder
+end
+
+-- Gorro do Papai Noel (ponta caída com pompom)
+function Xmas.santaHat(parent: Instance, width: number, props: { [string]: any }?)
+	local w = width
+	local h = math.floor(width * 0.9)
+	local bandHeight = math.max(6, math.floor(w * 0.22))
+	local holder = create("Frame", {
+		Name = "SantaHat",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	local coneTop = h * 0.08
+	local coneHeight = h - bandHeight - coneTop + 2
+	Xmas.slicedTriangle(holder, w * 0.46, coneTop, w * 0.80, coneHeight, XM.Red, 2, w * 0.30)
+	Xmas.slicedTriangle(holder, w * 0.56, coneTop + coneHeight * 0.25, w * 0.26, coneHeight * 0.75, XM.RedDark, 2, w * 0.16)
+
+	create("Frame", {
+		Position = UDim2.fromOffset(0, h - bandHeight),
+		Size = UDim2.fromOffset(w, bandHeight),
+		BackgroundColor3 = XM.Snow,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = holder,
+	}, { corner(math.floor(bandHeight / 2)) })
+
+	blob(holder, w * 0.75, coneTop + 1, w * 0.24, w * 0.24, XM.SnowShade, 0, 3)
+	blob(holder, w * 0.74, coneTop, w * 0.22, w * 0.22, XM.Snow, 0, 4)
+	return holder
+end
+
+-- Meia de Natal (perna, pé, punho branco e biqueira)
+function Xmas.stocking(parent: Instance, width: number, bodyColor: Color3, props: { [string]: any }?)
+	local w = width
+	local h = math.floor(width * 1.45)
+	local legWidth = math.max(5, math.floor(w * 0.52))
+	local holder = create("Frame", {
+		Name = "Stocking",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	create("Frame", {
+		Size = UDim2.fromOffset(legWidth, h * 0.72),
+		BackgroundColor3 = bodyColor,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = holder,
+	})
+	create("Frame", {
+		Position = UDim2.fromOffset(0, h * 0.56),
+		Size = UDim2.fromOffset(w, h * 0.44),
+		BackgroundColor3 = bodyColor,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = holder,
+	}, { corner(math.max(2, math.floor(h * 0.16))) })
+	create("Frame", {
+		Position = UDim2.fromOffset(w * 0.72, h * 0.66),
+		Size = UDim2.fromOffset(w * 0.24, h * 0.26),
+		BackgroundColor3 = XM.Snow,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = holder,
+	}, { corner(2) })
+	create("Frame", {
+		Position = UDim2.fromOffset(-1, 0),
+		Size = UDim2.fromOffset(legWidth + 2, math.max(3, h * 0.2)),
+		BackgroundColor3 = XM.Snow,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = holder,
+	}, { corner(2) })
+	return holder
+end
+
+-- Chaminé de tijolos com neve em cima e fumaça subindo
+function Xmas.chimney(parent: Instance, x: number, baseY: number)
+	local holder = create("Frame", {
+		Name = "Chimney",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(x, baseY),
+		Size = UDim2.fromOffset(56, 62),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+
+	local body = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(28, 62),
+		Size = UDim2.fromOffset(44, 46),
+		BackgroundColor3 = XM.Brick,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = holder,
+	})
+	for row = 0, 5 do
+		if row > 0 then
+			create("Frame", {
+				Position = UDim2.fromOffset(0, row * 8),
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundColor3 = XM.BrickDark,
+				BackgroundTransparency = 0.25,
+				BorderSizePixel = 0,
+				ZIndex = 3,
+				Parent = body,
+			})
+		end
+		local joint = (row % 2 == 0) and 11 or 5.5
+		while joint < 44 do
+			create("Frame", {
+				Position = UDim2.fromOffset(joint, row * 8),
+				Size = UDim2.fromOffset(1, 8),
+				BackgroundColor3 = XM.BrickDark,
+				BackgroundTransparency = 0.25,
+				BorderSizePixel = 0,
+				ZIndex = 3,
+				Parent = body,
+			})
+			joint += 11
+		end
+	end
+
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(28, 8),
+		Size = UDim2.fromOffset(56, 8),
+		BackgroundColor3 = XM.BrickDark,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = holder,
+	}, { corner(2) })
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(28, 3),
+		Size = UDim2.fromOffset(58, 7),
+		BackgroundColor3 = XM.Snow,
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		Parent = holder,
+	}, { corner(3) })
+
+	-- fumaça
+	for index, spec in ipairs({ { 24, 2.2, 0 }, { 32, 2.8, 0.7 }, { 27, 3.4, 1.4 } }) do
+		local puff = blob(holder, spec[1], 0, 10, 10, XM.Smoke, 0.5, 1)
+		xmasLoop(puff, TweenInfo.new(spec[2], Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, spec[3]), {
+			Position = UDim2.fromOffset(spec[1] + (index - 2) * 12, -52),
+			Size = UDim2.fromOffset(22, 22),
+			BackgroundTransparency = 1,
+		})
+	end
+	return holder
+end
+
+-- Bola de neve com sombra e brilho
+function Xmas.snowball(parent: Instance, x: number, y: number, diameter: number)
+	blob(parent, x + diameter * 0.04, y + diameter * 0.06, diameter, diameter, XM.SnowShade, 0, 2)
+	blob(parent, x - diameter * 0.03, y - diameter * 0.03, diameter * 0.92, diameter * 0.92, XM.Snow, 0, 3)
+	blob(parent, x - diameter * 0.2, y - diameter * 0.2, diameter * 0.2, diameter * 0.2, Color3.new(1, 1, 1), 0.2, 4)
+end
+
+-- Presente com fita e laço
+function Xmas.gift(parent: Instance, x: number, baseY: number, w: number, h: number, color: Color3, ribbon: Color3)
+	local box = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(x, baseY),
+		Size = UDim2.fromOffset(w, h),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = parent,
+	}, { corner(2) })
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0, math.max(2, w * 0.2), 1, 0),
+		BackgroundColor3 = ribbon,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = box,
+	})
+	create("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromScale(0, 0.45),
+		Size = UDim2.new(1, 0, 0, math.max(2, h * 0.2)),
+		BackgroundColor3 = ribbon,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = box,
+	})
+	blob(parent, x - w * 0.14, baseY - h - 1, w * 0.28, w * 0.2, ribbon, 0, 3)
+	blob(parent, x + w * 0.14, baseY - h - 1, w * 0.28, w * 0.2, ribbon, 0, 3)
+end
+
+-- Pinheiro nevado (cenário)
+function Xmas.pine(parent: Instance, x: number, baseY: number, w: number, h: number)
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(x, baseY),
+		Size = UDim2.fromOffset(math.max(3, w * 0.14), h * 0.14),
+		BackgroundColor3 = XM.Trunk,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = parent,
+	})
+	for index, tier in ipairs({ { 0.00, 0.40, 0.55 }, { 0.22, 0.40, 0.80 }, { 0.44, 0.42, 1.00 } }) do
+		local topY = baseY - h + h * tier[1]
+		Xmas.slicedTriangle(parent, x, topY, w * tier[3], h * tier[2], XM.Pine, 3 + index)
+		Xmas.slicedTriangle(parent, x, topY, w * tier[3] * 0.62, h * tier[2] * 0.5, XM.Snow, 3 + index)
+	end
+end
+
+-- Prévia do tema Natal: céu noturno, neve no chão e árvore
+function Xmas.badge(parent: Instance, width: number, props: { [string]: any }?)
+	local height = math.floor(width * 0.7 + 0.5)
+	local badge = create("CanvasGroup", {
+		Name = "Badge_natal",
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Color3.fromRGB(10, 24, 40),
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, {
+		corner(math.max(2, math.floor(width / 16))),
+		create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+		}, {
+			create("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 16, 38)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 72, 62)),
+				}),
+			}),
+		}),
+	})
+	for key, value in pairs(props or {}) do
+		badge[key] = value
+	end
+
+	for _, star in ipairs({ { 0.15, 0.2 }, { 0.3, 0.1 }, { 0.82, 0.18 }, { 0.9, 0.42 }, { 0.68, 0.08 } }) do
+		blob(badge, width * star[1], height * star[2], 2, 2, XM.Snow, 0.2, 1)
+	end
+	blob(badge, width * 0.5, height + 6, width * 1.3, height * 0.42, XM.Snow, 0, 1)
+	Xmas.tree(badge, width * 0.46, {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromOffset(width * 0.5, height - 4),
+	})
+	return badge
+end
+
+--------------------------------------------------------------------
 -- NOTIFICAÇÕES
 --------------------------------------------------------------------
 local notificationContainer = create("Frame", {
@@ -1631,12 +2034,13 @@ end
 local function refreshBackground()
 	local photoActive = currentTheme == "jn" and backgroundImage.Image ~= ""
 	local halloweenActive = currentTheme == "halloween"
+	local natalActive = currentTheme == "natal"
 	tween(backgroundImage, 0.4, { ImageTransparency = photoActive and 0.45 or 1 })
 
 	local panelTransparency = 0
 	if photoActive then
 		panelTransparency = 0.3
-	elseif halloweenActive then
+	elseif halloweenActive or natalActive then
 		panelTransparency = 0.36
 	end
 	for _, surface in ipairs(translucentSurfaces) do
@@ -1670,6 +2074,424 @@ local function refreshHalloween()
 	end
 end
 addRefresher(refreshHalloween)
+
+--------------------------------------------------------------------
+-- NATAL: cenário, decoração e neve (só ativo no tema Natal)
+--------------------------------------------------------------------
+do
+	local RunService = game:GetService("RunService")
+
+	local xmasBackdrop = create("CanvasGroup", {
+		Name = "XmasBackdrop",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 0,
+		Parent = window,
+	})
+	local xmasFront = create("CanvasGroup", {
+		Name = "XmasFront",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 8,
+		Parent = window,
+	})
+	-- Overlay sem recorte: o gorro e a chaminé ficam pendurados para fora da janela
+	local xmasOverlay = create("Frame", {
+		Name = "XmasOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 11,
+		Parent = hub,
+	})
+
+	---------------- CENÁRIO ----------------
+	create("Frame", {
+		Name = "Sky",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = xmasBackdrop,
+	}, {
+		create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(7, 14, 34)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(10, 36, 48)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 62, 54)),
+			}),
+		}),
+	})
+
+	do
+		local rng = Random.new(77)
+		for index = 1, 30 do
+			local starSize = rng:NextInteger(1, 2)
+			local star = blob(xmasBackdrop, rng:NextInteger(8, BASE_WIDTH - 8), rng:NextInteger(6, 260), starSize, starSize, XM.Snow, rng:NextNumber(0.1, 0.5), 1)
+			if index % 4 == 0 then
+				xmasLoop(star, TweenInfo.new(rng:NextNumber(0.8, 1.8), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.9 })
+			end
+		end
+	end
+
+	-- lua
+	blob(xmasBackdrop, 620, 120, 170, 170, XM.Snow, 0.94, 1)
+	blob(xmasBackdrop, 620, 120, 84, 84, Color3.fromRGB(255, 248, 222), 0, 2)
+	blob(xmasBackdrop, 604, 112, 14, 14, Color3.fromRGB(235, 226, 196), 0.4, 3)
+	blob(xmasBackdrop, 634, 134, 10, 10, Color3.fromRGB(235, 226, 196), 0.4, 3)
+
+	-- colinas de neve
+	for _, hill in ipairs({ { 60, 300, 90 }, { 200, 340, 110 }, { 360, 300, 86 }, { 520, 350, 112 }, { 690, 310, 96 } }) do
+		blob(xmasBackdrop, hill[1], 466, hill[2], hill[3], Color3.fromRGB(206, 224, 244), 0, 2)
+	end
+
+	-- pinheiros, árvore grande e presentes
+	Xmas.pine(xmasBackdrop, 300, 442, 54, 84)
+	Xmas.pine(xmasBackdrop, 420, 440, 60, 92)
+	Xmas.pine(xmasBackdrop, 500, 446, 36, 56)
+	Xmas.tree(xmasBackdrop, 120, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(660, 448) }, true)
+	Xmas.gift(xmasBackdrop, 592, 448, 24, 18, XM.Blue, XM.Gold)
+	Xmas.gift(xmasBackdrop, 566, 448, 18, 14, XM.Gold, XM.Red)
+
+	---------------- DECORAÇÃO DA FRENTE ----------------
+	-- guirlanda pendurada na barra superior, com luzes, meias e bolas de Natal
+	local ropeX1, ropeX2, ropeY0, ropeSag = 236, 508, 1, 7
+	local function ropePoint(u: number)
+		return ropeX1 + (ropeX2 - ropeX1) * u, ropeY0 + ropeSag * 4 * u * (1 - u)
+	end
+
+	do
+		local previousX, previousY = ropePoint(0)
+		for step = 1, 16 do
+			local x, y = ropePoint(step / 16)
+			line(xmasFront, previousX, previousY, x, y, 3, XM.Green, 0, 3)
+			previousX, previousY = x, y
+		end
+
+		local lightColors = { XM.Red, XM.Gold, XM.Blue, XM.GreenLight }
+		for index, u in ipairs({ 0.07, 0.2, 0.32, 0.44, 0.56, 0.68, 0.8, 0.93 }) do
+			local x, y = ropePoint(u)
+			local light = blob(xmasFront, x, y + 3, 5, 5, lightColors[(index - 1) % 4 + 1], 0, 4)
+			xmasLoop(light, TweenInfo.new(0.5 + index * 0.11, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.85 })
+		end
+
+		for index, u in ipairs({ 0.14, 0.38, 0.62, 0.86 }) do
+			local x, y = ropePoint(u)
+			Xmas.stocking(xmasFront, 17, index % 2 == 1 and XM.Red or XM.Green, {
+				AnchorPoint = Vector2.new(0.3, 0),
+				Position = UDim2.fromOffset(x, y + 1),
+				ZIndex = 5,
+			})
+		end
+
+		local baubleColors = { XM.Gold, XM.Blue, XM.Red }
+		for index, u in ipairs({ 0.26, 0.5, 0.74 }) do
+			local x, y = ropePoint(u)
+			line(xmasFront, x, y, x, y + 7, 1, XM.Snow, 0.3, 4)
+			blob(xmasFront, x, y + 12, 10, 10, baubleColors[index], 0, 5)
+			blob(xmasFront, x - 2, y + 10, 3, 3, XM.Snow, 0.2, 6)
+		end
+	end
+
+	-- árvore pequena e presentes no pé da barra lateral
+	Xmas.tree(xmasFront, 30, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(30, 397) }, true)
+	Xmas.gift(xmasFront, 66, 397, 20, 16, XM.Red, XM.Gold)
+	Xmas.gift(xmasFront, 92, 397, 16, 13, XM.Blue, XM.Snow)
+	Xmas.gift(xmasFront, 114, 397, 14, 11, XM.Gold, XM.Red)
+
+	-- bolas de neve no canto inferior direito
+	Xmas.snowball(xmasFront, 698, 444, 22)
+	Xmas.snowball(xmasFront, 676, 449, 16)
+	Xmas.snowball(xmasFront, 656, 451, 12)
+
+	-- montinhos de neve na borda de baixo
+	for x = 20, BASE_WIDTH, 52 do
+		blob(xmasFront, x, BASE_HEIGHT + 3, 70, 16, XM.Snow, 0.08, 2)
+	end
+
+	-- gorro do Papai Noel no logo e chaminé em cima da janela
+	Xmas.santaHat(xmasOverlay, 46, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(32, 16), Rotation = -14 })
+	Xmas.chimney(xmasOverlay, 590, 4)
+
+	---------------- NEVE ----------------
+	local SNOW = {
+		Columns = 48,
+		AboveTop = 90, -- altura da camada de neve acima da janela
+		MaxPile = 24, -- altura máxima do monte (px)
+		FlakeCount = 30,
+		LandingAdd = 1.0, -- quanto cada floco que pousa faz o monte crescer
+	}
+	local columnWidth = BASE_WIDTH / SNOW.Columns
+	local rng = Random.new()
+
+	local snowLayer = create("Frame", {
+		Name = "SnowLayer",
+		Position = UDim2.fromOffset(0, -SNOW.AboveTop),
+		Size = UDim2.fromOffset(BASE_WIDTH, BASE_HEIGHT + SNOW.AboveTop),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Visible = false,
+		ZIndex = 9,
+		Parent = hub,
+	})
+
+	-- monte de neve em cima da janela (uma coluna por faixa)
+	local pileHeights = table.create(SNOW.Columns, 0)
+	local columnMax = {}
+	local pileFrames = {}
+	local pileHasSnow = false
+	for column = 1, SNOW.Columns do
+		columnMax[column] = SNOW.MaxPile * rng:NextNumber(0.65, 1)
+		pileFrames[column] = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromOffset((column - 0.5) * columnWidth, SNOW.AboveTop + 4),
+			Size = UDim2.fromOffset(columnWidth + 4, 4),
+			BackgroundColor3 = XM.Snow,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 2,
+			Parent = snowLayer,
+		}, { corner(4) })
+	end
+
+	local function setColumn(column: number, value: number)
+		pileHeights[column] = value
+		local frame = pileFrames[column]
+		if value >= 1 then
+			frame.Visible = true
+			frame.Size = UDim2.fromOffset(columnWidth + 4, value + 4)
+		else
+			frame.Visible = false
+		end
+	end
+
+	local function addToPile(column: number)
+		pileHasSnow = true
+		for offset = -1, 1 do
+			local index = column + offset
+			if index >= 1 and index <= SNOW.Columns and pileHeights[index] < columnMax[index] then
+				local amount = (offset == 0) and SNOW.LandingAdd or SNOW.LandingAdd * 0.45
+				setColumn(index, math.min(columnMax[index], pileHeights[index] + amount))
+			end
+		end
+	end
+
+	-- pedaços de neve que despencam quando a janela é arrastada
+	local chunks = {}
+	for index = 1, math.ceil(SNOW.Columns / 3) do
+		chunks[index] = {
+			Frame = create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				BackgroundColor3 = XM.Snow,
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 4,
+				Parent = snowLayer,
+			}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }),
+			Active = false, X = 0, Y = 0, VX = 0, VY = 0, Life = 0,
+		}
+	end
+
+	local function shakeOffPile()
+		if not pileHasSnow then
+			return
+		end
+		pileHasSnow = false
+		local chunkIndex = 0
+		for column = 1, SNOW.Columns, 3 do
+			local height = 0
+			for index = column, math.min(column + 2, SNOW.Columns) do
+				height = math.max(height, pileHeights[index])
+			end
+			if height >= 1 then
+				chunkIndex += 1
+				local chunk = chunks[chunkIndex]
+				if chunk then
+					chunk.Active = true
+					chunk.Life = 0
+					chunk.X = (column + 0.5) * columnWidth
+					chunk.Y = SNOW.AboveTop - height / 2
+					chunk.VX = rng:NextNumber(-40, 40)
+					chunk.VY = rng:NextNumber(-60, 20)
+					chunk.Frame.Size = UDim2.fromOffset(columnWidth * 2.6, height + 2)
+					chunk.Frame.BackgroundTransparency = 0
+					chunk.Frame.Position = UDim2.fromOffset(chunk.X, chunk.Y)
+					chunk.Frame.Visible = true
+				end
+			end
+		end
+		for column = 1, SNOW.Columns do
+			setColumn(column, 0)
+		end
+	end
+
+	local function clearPile()
+		pileHasSnow = false
+		for column = 1, SNOW.Columns do
+			setColumn(column, 0)
+		end
+		for _, chunk in ipairs(chunks) do
+			chunk.Active = false
+			chunk.Frame.Visible = false
+		end
+	end
+
+	-- flocos (pool fixo: nada é criado durante a queda)
+	local flakes = {}
+	for index = 1, SNOW.FlakeCount do
+		local size = rng:NextInteger(2, 4)
+		flakes[index] = {
+			Size = size, X = 0, Y = 0, Speed = 0, Sway = 0, Freq = 0, Phase = 0, Lands = false,
+			Frame = create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Size = UDim2.fromOffset(size, size),
+				BackgroundColor3 = XM.Snow,
+				BackgroundTransparency = rng:NextNumber(0.05, 0.4),
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 3,
+				Parent = snowLayer,
+			}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }),
+		}
+	end
+
+	local function resetFlake(flake, scatter: boolean?)
+		flake.X = rng:NextNumber(0, BASE_WIDTH)
+		flake.Lands = rng:NextNumber() < 0.4
+		flake.Speed = rng:NextNumber(38, 88)
+		flake.Sway = rng:NextNumber(4, 16)
+		flake.Freq = rng:NextNumber(0.8, 2)
+		flake.Phase = rng:NextNumber(0, 6.28)
+		if scatter then
+			local maxY = flake.Lands and (SNOW.AboveTop - 10) or (SNOW.AboveTop + hub.Size.Y.Offset)
+			flake.Y = rng:NextNumber(0, maxY)
+		else
+			flake.Y = rng:NextNumber(-10, 0)
+		end
+		flake.Frame.Position = UDim2.fromOffset(flake.X, flake.Y)
+	end
+
+	local lastDragTime = -10
+
+	local function stepSnow(dt: number)
+		local now = os.clock()
+		local draggingNow = now - lastDragTime < 0.4
+		local bottom = SNOW.AboveTop + hub.Size.Y.Offset
+
+		for _, flake in ipairs(flakes) do
+			flake.Y += flake.Speed * dt
+			local x = flake.X + math.sin(now * flake.Freq + flake.Phase) * flake.Sway
+			local landed = false
+			if flake.Lands and not draggingNow then
+				local column = math.clamp(math.floor(x / columnWidth) + 1, 1, SNOW.Columns)
+				if flake.Y + flake.Size >= SNOW.AboveTop - pileHeights[column] then
+					addToPile(column)
+					resetFlake(flake)
+					landed = true
+				end
+			end
+			if not landed then
+				if flake.Y > bottom then
+					resetFlake(flake)
+				else
+					flake.Frame.Position = UDim2.fromOffset(x, flake.Y)
+				end
+			end
+		end
+
+		for _, chunk in ipairs(chunks) do
+			if chunk.Active then
+				chunk.Life += dt
+				chunk.VY += 900 * dt
+				chunk.X += chunk.VX * dt
+				chunk.Y += chunk.VY * dt
+				local fade = math.clamp((chunk.Life - 0.15) / 0.5, 0, 1)
+				chunk.Frame.Position = UDim2.fromOffset(chunk.X, chunk.Y)
+				chunk.Frame.BackgroundTransparency = fade
+				if fade >= 1 then
+					chunk.Active = false
+					chunk.Frame.Visible = false
+				end
+			end
+		end
+	end
+
+	onWindowDragged = function()
+		lastDragTime = os.clock()
+		shakeOffPile()
+	end
+
+	-- A conexão só existe com o tema Natal ativo E a GUI aberta; fora disso é desconectada
+	local snowConnection = nil
+
+	local function setSnowRunning(running: boolean)
+		if running then
+			if snowConnection then
+				return
+			end
+			for _, flake in ipairs(flakes) do
+				resetFlake(flake, true)
+				flake.Frame.Visible = true
+			end
+			snowConnection = RunService.Heartbeat:Connect(stepSnow)
+			table.insert(connections, snowConnection)
+		else
+			if snowConnection then
+				snowConnection:Disconnect()
+				local index = table.find(connections, snowConnection)
+				if index then
+					table.remove(connections, index)
+				end
+				snowConnection = nil
+			end
+			for _, flake in ipairs(flakes) do
+				flake.Frame.Visible = false
+			end
+			for _, chunk in ipairs(chunks) do
+				chunk.Active = false
+				chunk.Frame.Visible = false
+			end
+		end
+	end
+
+	updateSnowState = function()
+		setSnowRunning(currentTheme == "natal" and opened and windowVisible and gui.Enabled)
+	end
+
+	---------------- ATIVAR / DESATIVAR O TEMA ----------------
+	local function refreshChristmas()
+		local active = currentTheme == "natal"
+		snowLayer.Visible = active
+		xmasOverlay.Visible = active
+		if active then
+			xmasBackdrop.Visible = true
+			xmasFront.Visible = true
+			tween(xmasBackdrop, 0.5, { GroupTransparency = 0 })
+			tween(xmasFront, 0.5, { GroupTransparency = 0 })
+			for _, loop in ipairs(xmasLoops) do
+				loop:Play()
+			end
+		else
+			clearPile()
+			tween(xmasBackdrop, 0.4, { GroupTransparency = 1 })
+			tween(xmasFront, 0.4, { GroupTransparency = 1 }).Completed:Once(function()
+				if currentTheme ~= "natal" then
+					xmasBackdrop.Visible = false
+					xmasFront.Visible = false
+					for _, loop in ipairs(xmasLoops) do
+						loop:Pause()
+					end
+				end
+			end)
+		end
+		updateSnowState()
+	end
+	addRefresher(refreshChristmas)
+end
 
 -- Borda luminosa animada
 local borderStroke = stroke(Color3.new(1, 1, 1), 2)
@@ -1718,7 +2540,7 @@ do
 	pulseTween(stripeGradient, 3, { Offset = Vector2.new(0.5, 0) })
 end
 
--- Marca (logo + nome + bandeira/abóbora do tema)
+-- Marca (logo + nome + bandeira/abóbora/árvore do tema)
 local brandRow = create("Frame", {
 	Name = "Brand",
 	Position = UDim2.fromOffset(16, 0),
@@ -1783,6 +2605,9 @@ do
 	topbarBrasil.Visible = false
 	topbarUsa.Visible = false
 	topbarPumpkin.Visible = false
+	local topbarTree = Xmas.tree(brandRow, 28, { LayoutOrder = 3 })
+	table.insert(miniFlags, { Flag = topbarTree, Kind = "natal" })
+	topbarTree.Visible = false
 end
 
 -- Controles (idioma, minimizar, fechar)
@@ -1918,6 +2743,9 @@ do
 		end
 		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 			local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+			if onWindowDragged and delta.Magnitude > 4 then
+				onWindowDragged()
+			end
 			hub.Position = UDim2.new(
 				startPosition.X.Scale,
 				startPosition.X.Offset + delta.X,
@@ -1971,7 +2799,7 @@ local tabList = create("ScrollingFrame", {
 	create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 })
 
--- Cartão do usuário (com bandeira/abóbora do tema)
+-- Cartão do usuário (com bandeira/abóbora/árvore do tema)
 do
 	local userCard = registerSurface(create("Frame", {
 		Name = "UserCard",
@@ -2018,6 +2846,9 @@ do
 	cardBrasil.Visible = false
 	cardUsa.Visible = false
 	cardPumpkin.Visible = false
+	local cardTree = Xmas.tree(userCard, 34, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0) })
+	table.insert(miniFlags, { Flag = cardTree, Kind = "natal" })
+	cardTree.Visible = false
 end
 
 local content = create("Frame", {
@@ -2406,6 +3237,8 @@ for index, themeId in ipairs(ThemeOrder) do
 		buildJnBadge(card, 76, previewProps)
 	elseif themeId == "halloween" then
 		buildHalloweenBadge(card, 76, previewProps)
+	elseif themeId == "natal" then
+		Xmas.badge(card, 76, previewProps)
 	else
 		buildFlag(themeId, card, 76, previewProps)
 	end
@@ -2864,6 +3697,7 @@ local function setWindowVisible(visible: boolean)
 		return
 	end
 	windowVisible = visible
+	updateSnowState()
 	if visible then
 		hub.Visible = true
 		windowScale.Scale = baseScale * 0.92
@@ -2926,6 +3760,7 @@ local function destroyHub()
 	end
 	table.clear(loopTweens)
 	table.clear(halloweenLoops)
+	table.clear(xmasLoops)
 	for _, connection in ipairs(connections) do
 		connection:Disconnect()
 	end
@@ -3359,6 +4194,7 @@ end
 gui.Enabled = true
 
 opened = true
+updateSnowState()
 tween(windowScale, 0.4, { Scale = baseScale }, Enum.EasingStyle.Back)
 tween(window, 0.3, { GroupTransparency = 0 })
 
