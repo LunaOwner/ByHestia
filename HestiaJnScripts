@@ -6,6 +6,7 @@
 	Idiomas: PT-BR / EN-US (trocam ao vivo)
 	Intro: logo dourado (3 barras + nome) antes do hub. Toque/clique pula.
 	Atalho: RightShift (PC) ou botão "B" flutuante (mobile) para ocultar/mostrar
+	Pós-brincadeira: GUI "quebrada" com a aba Cracked (pílula vermelha J = kick / pílula azul H = recarrega tudo)
 ]]
 
 local Players = game:GetService("Players")
@@ -185,8 +186,30 @@ local Themes = {
 			Color3.fromRGB(255, 120, 180),
 		},
 	},
+	hacker = {
+		Colors = {
+			Background = Color3.fromRGB(2, 8, 3),
+			Sidebar = Color3.fromRGB(4, 14, 6),
+			Card = Color3.fromRGB(7, 22, 10),
+			CardHover = Color3.fromRGB(12, 36, 16),
+			Stroke = Color3.fromRGB(20, 110, 40),
+			Text = Color3.fromRGB(210, 255, 220),
+			SubText = Color3.fromRGB(110, 190, 130),
+			Accent = Color3.fromRGB(0, 255, 80),
+			AccentText = Color3.fromRGB(0, 20, 4),
+			Accent2 = Color3.fromRGB(0, 220, 90),
+			Brand = Color3.fromRGB(0, 255, 80),
+		},
+		Gradient = {
+			Color3.fromRGB(0, 255, 80),
+			Color3.fromRGB(0, 90, 30),
+			Color3.fromRGB(160, 255, 120),
+			Color3.fromRGB(0, 90, 30),
+			Color3.fromRGB(0, 255, 80),
+		},
+	},
 }
-local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween", "natal", "bella" }
+local ThemeOrder = { "premium", "brasil", "usa", "jn", "halloween", "natal", "bella", "hacker" }
 
 -- Tabela viva: sempre contém as cores do tema ativo
 local Theme = table.clone(Themes.premium.Colors)
@@ -293,6 +316,8 @@ local Localization = {
 		Theme_natal_desc = "Noite de Natal com árvore, chaminé, meias, gorro do Papai Noel e neve caindo.",
 		Theme_bella = "Bella",
 		Theme_bella_desc = "Tudo rosa com a gatinha estilo Hello Kitty, laços nas bordas e sininhos rosas.",
+		Theme_hacker = "Hacker",
+		Theme_hacker_desc = "Preto e verde com chuva de código, rachaduras e glitch.",
 		Apply = "Aplicar",
 		Active = "Ativo",
 		SizeTitle = "TAMANHO DA INTERFACE",
@@ -320,6 +345,19 @@ local Localization = {
 		NotifSizeDesc = "Modo {name} ativado.",
 		NotifWelcome = "Bem-vindo ao Bella Hub",
 		NotifWelcomeDesc = "Use o botão B ou RightShift para ocultar e mostrar.",
+		NotifHackTitle = "Relaxa!",
+		NotifHackDesc = "Foi só uma brincadeira, é o novo tema Hacker.",
+		Tab_Cracked = "Cracked",
+		Cracked_Title = "Cracked",
+		Cracked_Desc = "Escolha uma pílula.",
+		Pill_Red = "PÍLULA VERMELHA",
+		Pill_Blue = "PÍLULA AZUL",
+		KickCracked = "Conta cracked.",
+		Reload_Msg1 = "> reconstruindo interface...",
+		Reload_Msg2 = "> carregando módulos...",
+		Reload_Msg3 = "> acesso concedido",
+		NotifRestored = "Interface restaurada",
+		NotifRestoredDesc = "Todas as abas foram carregadas.",
 	},
 	["en-US"] = {
 		Tab_Steal = "Steal a Egg",
@@ -362,6 +400,8 @@ local Localization = {
 		Theme_natal_desc = "Christmas night with a tree, chimney, stockings, Santa hat and falling snow.",
 		Theme_bella = "Bella",
 		Theme_bella_desc = "All pink with the Hello Kitty style cat, bows on the borders and pink bells.",
+		Theme_hacker = "Hacker",
+		Theme_hacker_desc = "Black and green with code rain, cracks and glitch.",
 		Apply = "Apply",
 		Active = "Active",
 		SizeTitle = "INTERFACE SIZE",
@@ -389,6 +429,19 @@ local Localization = {
 		NotifSizeDesc = "{name} mode enabled.",
 		NotifWelcome = "Welcome to Bella Hub",
 		NotifWelcomeDesc = "Use the B button or RightShift to hide and show.",
+		NotifHackTitle = "Relax!",
+		NotifHackDesc = "It was just a prank, it's the new Hacker theme.",
+		Tab_Cracked = "Cracked",
+		Cracked_Title = "Cracked",
+		Cracked_Desc = "Choose a pill.",
+		Pill_Red = "RED PILL",
+		Pill_Blue = "BLUE PILL",
+		KickCracked = "Cracked account.",
+		Reload_Msg1 = "> rebuilding interface...",
+		Reload_Msg2 = "> loading modules...",
+		Reload_Msg3 = "> access granted",
+		NotifRestored = "Interface restored",
+		NotifRestoredDesc = "All tabs were loaded.",
 	},
 }
 
@@ -2005,6 +2058,127 @@ function Bella.badge(parent: Instance, width: number, props: { [string]: any }?)
 end
 
 --------------------------------------------------------------------
+-- HACKER: figura encapuzada e chuva de código (desenhados com Frames)
+--------------------------------------------------------------------
+local Hacker = {
+	Green = Color3.fromRGB(0, 255, 80),
+	Dark = Color3.fromRGB(6, 16, 8),
+	Black = Color3.fromRGB(0, 0, 0),
+	Loops = {}, -- animações do tema Hacker (só rodam com o tema ativo)
+}
+
+function Hacker.loop(instance: Instance, info: TweenInfo, goal: { [string]: any })
+	local looping = TweenService:Create(instance, info, goal)
+	table.insert(Hacker.Loops, looping)
+	table.insert(loopTweens, looping)
+	return looping
+end
+
+function Hacker.digits(rng: Random, rows: number): string
+	local list = table.create(rows)
+	for index = 1, rows do
+		list[index] = tostring(rng:NextInteger(0, 1))
+	end
+	return table.concat(list, "\n")
+end
+
+-- Coluna de 0 e 1 (a animação de queda fica por conta de quem chama)
+function Hacker.column(parent: Instance, rng: Random, props: { [string]: any }, rows: number, textSize: number, transparency: number)
+	local label = create("TextLabel", {
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Code,
+		TextSize = textSize,
+		TextColor3 = Hacker.Green,
+		TextTransparency = transparency,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Text = Hacker.digits(rng, rows),
+		Parent = parent,
+	}, {
+		create("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.8, 0.2),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+		}),
+	})
+	for key, value in pairs(props) do
+		label[key] = value
+	end
+	return label
+end
+
+-- Figura de capuz com olhos verdes
+function Hacker.figure(parent: Instance, size: number, props: { [string]: any }?, z: number?)
+	local w = size
+	local h = math.floor(size * 1.05)
+	local base = z or 1
+	local thick = math.max(1, w / 60)
+	local holder = create("Frame", {
+		Name = "HackerFigure",
+		Size = UDim2.fromOffset(w, h),
+		BackgroundTransparency = 1,
+		Parent = parent,
+	})
+	for key, value in pairs(props or {}) do
+		holder[key] = value
+	end
+
+	local function outlined(frame: Instance, transparency: number?)
+		create("UIStroke", {
+			Color = Hacker.Green,
+			Thickness = thick,
+			Transparency = transparency or 0.1,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Parent = frame,
+		})
+		return frame
+	end
+
+	blob(holder, w / 2, h * 0.5, w * 1.0, h * 0.95, Hacker.Green, 0.9, base)
+	outlined(blob(holder, w / 2, h * 0.82, w * 0.98, h * 0.5, Hacker.Dark, 0, base + 1))
+	outlined(blob(holder, w / 2, h * 0.4, w * 0.66, h * 0.72, Hacker.Dark, 0, base + 2))
+	outlined(blob(holder, w / 2, h * 0.45, w * 0.4, h * 0.46, Hacker.Black, 0, base + 3), 0.5)
+	for _, ex in ipairs({ 0.41, 0.59 }) do
+		blob(holder, w * ex, h * 0.42, math.max(2, w * 0.07), math.max(2, w * 0.04), Hacker.Green, 0, base + 4)
+	end
+	return holder
+end
+
+-- Prévia do tema Hacker
+function Hacker.badge(parent: Instance, width: number, props: { [string]: any }?)
+	local height = math.floor(width * 0.7 + 0.5)
+	local badge = create("CanvasGroup", {
+		Name = "Badge_hacker",
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Color3.fromRGB(2, 10, 4),
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, { corner(math.max(2, math.floor(width / 16))) })
+	for key, value in pairs(props or {}) do
+		badge[key] = value
+	end
+	create("TextLabel", {
+		Position = UDim2.fromOffset(4, 2),
+		Size = UDim2.fromOffset(width * 0.3, height - 4),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Code,
+		TextSize = 9,
+		TextColor3 = Hacker.Green,
+		TextTransparency = 0.45,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Text = "01\n10\n01\n11\n00\n10\n01",
+		Parent = badge,
+	})
+	Hacker.figure(badge, width * 0.5, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(width * 0.58, height * 0.52),
+	})
+	return badge
+end
+
+--------------------------------------------------------------------
 -- NOTIFICAÇÕES
 --------------------------------------------------------------------
 local notificationContainer = create("Frame", {
@@ -2485,7 +2659,7 @@ local function refreshBackground()
 	local panelTransparency = 0
 	if photoActive then
 		panelTransparency = 0.3
-	elseif halloweenActive or natalActive or bellaActive then
+	elseif halloweenActive or natalActive or bellaActive or currentTheme == "hacker" then
 		panelTransparency = 0.36
 	end
 	for _, surface in ipairs(translucentSurfaces) do
@@ -3132,6 +3306,132 @@ do
 	addRefresher(refreshBella)
 end
 
+--------------------------------------------------------------------
+-- HACKER: cenário, chuva de código, rachaduras e glitch (só ativo no tema Hacker)
+--------------------------------------------------------------------
+do
+	local hackerBackdrop = create("CanvasGroup", {
+		Name = "HackerBackdrop",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 0,
+		Parent = window,
+	})
+	local hackerFront = create("CanvasGroup", {
+		Name = "HackerFront",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Visible = false,
+		ZIndex = 8,
+		Parent = window,
+	})
+
+	create("Frame", {
+		Name = "Sky",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = hackerBackdrop,
+	}, {
+		create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(2, 22, 8)),
+			}),
+		}),
+	})
+
+	local rng = Random.new(404)
+
+	-- chuva de código caindo
+	for _ = 1, 22 do
+		local x = rng:NextInteger(8, BASE_WIDTH - 20)
+		local column = Hacker.column(hackerBackdrop, rng, {
+			Position = UDim2.fromOffset(x, -420),
+			Size = UDim2.fromOffset(14, 400),
+			ZIndex = 1,
+		}, 26, 14, rng:NextNumber(0.5, 0.8))
+		Hacker.loop(
+			column,
+			TweenInfo.new(rng:NextNumber(3, 7), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, rng:NextNumber(0, 3)),
+			{ Position = UDim2.fromOffset(x, BASE_HEIGHT) }
+		)
+	end
+
+	-- hacker grande e suave no canto inferior direito
+	local bigFigure = create("CanvasGroup", {
+		Name = "BigFigure",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		GroupTransparency = 0.7,
+		ZIndex = 2,
+		Parent = hackerBackdrop,
+	})
+	Hacker.figure(bigFigure, 170, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(626, 330),
+	})
+
+	---------------- RACHADURAS E GLITCH ----------------
+	local function crack(points)
+		for index = 1, #points - 1 do
+			line(hackerFront, points[index][1], points[index][2], points[index + 1][1], points[index + 1][2], 1.5, Hacker.Green, 0.35, 3)
+		end
+	end
+	crack({ { 720, 0 }, { 668, 38 }, { 650, 92 }, { 598, 118 }, { 582, 184 }, { 540, 214 } })
+	crack({ { 650, 92 }, { 668, 150 }, { 640, 196 } })
+	crack({ { 0, 460 }, { 46, 424 }, { 66, 362 }, { 122, 338 }, { 150, 280 } })
+	crack({ { 66, 362 }, { 30, 330 } })
+	crack({ { 380, 460 }, { 410, 410 }, { 452, 392 }, { 470, 340 } })
+
+	for _ = 1, 6 do
+		local bar = create("Frame", {
+			Position = UDim2.fromOffset(rng:NextInteger(180, 560), rng:NextInteger(60, 440)),
+			Size = UDim2.fromOffset(rng:NextInteger(40, 150), rng:NextInteger(2, 6)),
+			BackgroundColor3 = rng:NextNumber() < 0.5 and Hacker.Green or Color3.fromRGB(0, 240, 255),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+			Parent = hackerFront,
+		})
+		Hacker.loop(
+			bar,
+			TweenInfo.new(rng:NextNumber(0.25, 0.9), Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true, rng:NextNumber(0, 1.5)),
+			{ BackgroundTransparency = 1 }
+		)
+	end
+
+	---------------- ATIVAR / DESATIVAR O TEMA ----------------
+	local function refreshHacker()
+		local active = currentTheme == "hacker"
+		if active then
+			hackerBackdrop.Visible = true
+			hackerFront.Visible = true
+			tween(hackerBackdrop, 0.5, { GroupTransparency = 0 })
+			tween(hackerFront, 0.5, { GroupTransparency = 0 })
+			for _, loop in ipairs(Hacker.Loops) do
+				loop:Play()
+			end
+		else
+			tween(hackerBackdrop, 0.4, { GroupTransparency = 1 })
+			tween(hackerFront, 0.4, { GroupTransparency = 1 }).Completed:Once(function()
+				if currentTheme ~= "hacker" then
+					hackerBackdrop.Visible = false
+					hackerFront.Visible = false
+					for _, loop in ipairs(Hacker.Loops) do
+						loop:Pause()
+					end
+				end
+			end)
+		end
+	end
+	addRefresher(refreshHacker)
+end
+
 -- Borda luminosa animada
 local borderStroke = stroke(Color3.new(1, 1, 1), 2)
 local borderGradient = addThemeGradient(create("UIGradient", { Rotation = 0, Parent = borderStroke }))
@@ -3250,6 +3550,9 @@ do
 	local topbarKitty = Bella.kitty(brandRow, 34, { LayoutOrder = 3 })
 	table.insert(miniFlags, { Flag = topbarKitty, Kind = "bella" })
 	topbarKitty.Visible = false
+	local topbarHacker = Hacker.figure(brandRow, 30, { LayoutOrder = 3 })
+	table.insert(miniFlags, { Flag = topbarHacker, Kind = "hacker" })
+	topbarHacker.Visible = false
 end
 
 -- Cronômetro: tempo de GUI aberta (ao lado do nome)
@@ -3528,6 +3831,9 @@ do
 	local cardKitty = Bella.kitty(userCard, 34, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0) })
 	table.insert(miniFlags, { Flag = cardKitty, Kind = "bella" })
 	cardKitty.Visible = false
+	local cardHacker = Hacker.figure(userCard, 34, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0) })
+	table.insert(miniFlags, { Flag = cardHacker, Kind = "hacker" })
+	cardHacker.Visible = false
 end
 
 local content = create("Frame", {
@@ -3927,6 +4233,8 @@ for index, themeId in ipairs(ThemeOrder) do
 		Xmas.badge(card, 76, previewProps)
 	elseif themeId == "bella" then
 		Bella.badge(card, 76, previewProps)
+	elseif themeId == "hacker" then
+		Hacker.badge(card, 76, previewProps)
 	else
 		buildFlag(themeId, card, 76, previewProps)
 	end
@@ -4163,6 +4471,137 @@ create("TextLabel", {
 })
 
 --------------------------------------------------------------------
+-- ABA: CRACKED (pílula vermelha / azul)
+--------------------------------------------------------------------
+local Cracked = { Active = false, Busy = false }
+
+local PILL_RED = Color3.fromRGB(225, 35, 45)
+local PILL_RED_LIGHT = Color3.fromRGB(255, 130, 130)
+local PILL_BLUE = Color3.fromRGB(40, 115, 255)
+local PILL_BLUE_LIGHT = Color3.fromRGB(140, 185, 255)
+
+local crackedPage = createPage("CrackedPage")
+createHeader(crackedPage, "Cracked_Title", "Cracked_Desc")
+
+local pillRow = create("Frame", {
+	Name = "Pills",
+	Position = UDim2.fromOffset(0, 64),
+	Size = UDim2.new(1, 0, 1, -64),
+	BackgroundTransparency = 1,
+	Parent = crackedPage,
+}, {
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 16),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	}),
+})
+
+local function createPillCard(id: string, order: number, main: Color3, light: Color3, titleKey: string, letter: string, onChoose)
+	local cardStroke = stroke(main, 1.5, 0.3)
+	local card = create("Frame", {
+		Name = "Pill_" .. id,
+		LayoutOrder = order,
+		Size = UDim2.new(0.5, -8, 0, 250),
+		BackgroundColor3 = R("Card"),
+		BorderSizePixel = 0,
+		Parent = pillRow,
+	}, { corner(14), cardStroke })
+	pulseTween(cardStroke, 1.3, { Transparency = 0.85 })
+
+	local title = create("TextLabel", {
+		Position = UDim2.fromOffset(0, 14),
+		Size = UDim2.new(1, 0, 0, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 12,
+		TextColor3 = main,
+		Parent = card,
+	})
+	bind(title, titleKey)
+
+	-- brilho atrás da pílula
+	local glow = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(150, 150),
+		BackgroundColor3 = main,
+		BackgroundTransparency = 0.9,
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	pulseTween(glow, 1.4, { BackgroundTransparency = 0.8 })
+
+	-- pílula (cápsula com duas metades)
+	local pill = create("CanvasGroup", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(130, 52),
+		Rotation = -28,
+		BackgroundColor3 = main,
+		BorderSizePixel = 0,
+		Parent = card,
+	}, {
+		create("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
+		create("Frame", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.fromScale(1, 0),
+			Size = UDim2.fromScale(0.5, 1),
+			BackgroundColor3 = light,
+			BorderSizePixel = 0,
+		}),
+		create("Frame", {
+			Position = UDim2.fromScale(0.08, 0.14),
+			Size = UDim2.fromScale(0.84, 0.18),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.7,
+			BorderSizePixel = 0,
+		}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }),
+	})
+	pulseTween(pill, 1.8, { Rotation = -22 })
+
+	-- botão com apenas a letra
+	local button = create("TextButton", {
+		Name = "Choose",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(90, 44),
+		BackgroundColor3 = main,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 26,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = letter,
+		Parent = card,
+	}, { corner(12), create("UIScale", { Name = "PressScale" }) })
+
+	connect(button.MouseEnter, function()
+		tween(button, 0.15, { BackgroundColor3 = light })
+	end)
+	connect(button.MouseLeave, function()
+		tween(button, 0.15, { BackgroundColor3 = main })
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+	connect(button.MouseButton1Down, function()
+		tween(button.PressScale, 0.08, { Scale = 0.94 })
+	end)
+	connect(button.MouseButton1Up, function()
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+	connect(button.MouseButton1Click, onChoose)
+end
+
+createPillCard("red", 1, PILL_RED, PILL_RED_LIGHT, "Pill_Red", "J", function()
+	Cracked.choose("red")
+end)
+createPillCard("blue", 2, PILL_BLUE, PILL_BLUE_LIGHT, "Pill_Blue", "H", function()
+	Cracked.choose("blue")
+end)
+
+--------------------------------------------------------------------
 -- SIDEBAR: ABAS
 --------------------------------------------------------------------
 local tabs = {}
@@ -4306,6 +4745,8 @@ for index, info in ipairs(Games) do
 end
 createTab("custom", "CustomUI", "C", #Games + 1, customPage)
 createTab("credits", "Credits", "H", #Games + 2, creditsPage)
+createTab("cracked", "Tab_Cracked", "!", #Games + 3, crackedPage)
+tabs.cracked.Button.Visible = false -- só aparece depois da brincadeira
 
 --------------------------------------------------------------------
 -- FUNÇÕES DE IDIOMA, TEMA E TAMANHO
@@ -4475,6 +4916,7 @@ local function destroyHub()
 	table.clear(halloweenLoops)
 	table.clear(xmasLoops)
 	table.clear(bellaLoops)
+	table.clear(Hacker.Loops)
 	for _, connection in ipairs(connections) do
 		connection:Disconnect()
 	end
@@ -4505,15 +4947,184 @@ connect(UserInputService.InputBegan, function(input, gameProcessed)
 end)
 
 --------------------------------------------------------------------
--- INTRO (logo dourado: 3 barras + nome) — roda antes do hub
+-- ENTRADA "QUEBRADA": após a brincadeira, os painéis despencam no lugar
 --------------------------------------------------------------------
+local Shatter = { Pieces = nil }
+
+function Shatter.prepare()
+	local pieces = {
+		{ Object = topbar, Final = UDim2.fromOffset(0, 0), From = UDim2.fromOffset(0, -430), Rot = -6, Delay = 0.35 },
+		{ Object = sidebar, Final = UDim2.fromOffset(0, 0), From = UDim2.fromOffset(-40, -520), Rot = 10, Delay = 0.55 },
+		{ Object = content, Final = UDim2.fromOffset(SIDEBAR_WIDTH, 0), From = UDim2.fromOffset(SIDEBAR_WIDTH + 60, -540), Rot = -8, Delay = 0.8 },
+	}
+	for _, piece in ipairs(pieces) do
+		piece.Object.Position = piece.From
+		piece.Object.Rotation = piece.Rot
+	end
+	return pieces
+end
+
+function Shatter.shake(duration: number)
+	task.spawn(function()
+		local startTime = os.clock()
+		while gui.Parent and os.clock() - startTime < duration do
+			hub.Position = UDim2.new(0.5, math.random(-5, 5), 0.5, math.random(-4, 4))
+			task.wait(0.03)
+		end
+		if gui.Parent then
+			hub.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end)
+end
+
+function Shatter.play(pieces)
+	for _, piece in ipairs(pieces) do
+		task.delay(piece.Delay, function()
+			if not gui.Parent then
+				return
+			end
+			tween(piece.Object, 0.95, { Position = piece.Final }, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+			tween(piece.Object, 0.95, { Rotation = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			task.delay(0.55, function()
+				Shatter.shake(0.3)
+			end)
+		end)
+	end
+end
+
+--------------------------------------------------------------------
+-- MODO CRACKED: pílula vermelha (kick) / pílula azul (recarrega tudo)
+--------------------------------------------------------------------
+function Cracked.enter()
+	Cracked.Active = true
+	for id, tab in pairs(tabs) do
+		tab.Button.Visible = (id == "cracked")
+	end
+	selectTab("cracked")
+end
+
+function Cracked.kick()
+	Shatter.shake(0.7)
+	task.delay(0.8, function()
+		local ok = pcall(function()
+			LocalPlayer:Kick(L("KickCracked"))
+		end)
+		if not ok then
+			Cracked.Busy = false
+		end
+	end)
+end
+
+function Cracked.reload()
+	local overlay = create("CanvasGroup", {
+		Name = "ReloadOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		GroupTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 30,
+		Parent = window,
+	})
+	local status = create("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.new(0.8, 0, 0, 24),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Code,
+		TextSize = 16,
+		TextColor3 = Hacker.Green,
+		Text = "",
+		ZIndex = 31,
+		Parent = overlay,
+	})
+	local track = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.55),
+		Size = UDim2.fromOffset(260, 6),
+		BackgroundColor3 = Color3.fromRGB(8, 40, 16),
+		BorderSizePixel = 0,
+		ZIndex = 31,
+		Parent = overlay,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	local fill = create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Hacker.Green,
+		BorderSizePixel = 0,
+		ZIndex = 32,
+		Parent = track,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	local percent = create("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.62),
+		Size = UDim2.fromOffset(100, 16),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Code,
+		TextSize = 13,
+		TextColor3 = Hacker.Green,
+		Text = "0%",
+		ZIndex = 31,
+		Parent = overlay,
+	})
+
+	tween(overlay, 0.3, { GroupTransparency = 0 })
+	task.wait(0.35)
+
+	local messages = { L("Reload_Msg1"), L("Reload_Msg2"), L("Reload_Msg3") }
+	local duration = 2.6
+	local started = os.clock()
+	while gui.Parent and os.clock() - started < duration do
+		local t = (os.clock() - started) / duration
+		fill.Size = UDim2.fromScale(t, 1)
+		percent.Text = math.floor(t * 100) .. "%"
+		status.Text = messages[math.min(#messages, math.floor(t * #messages) + 1)]
+		task.wait(0.03)
+	end
+	if not gui.Parent then
+		return
+	end
+	fill.Size = UDim2.fromScale(1, 1)
+	percent.Text = "100%"
+
+	-- restaura todas as abas (a aba Cracked some)
+	Cracked.Active = false
+	for id, tab in pairs(tabs) do
+		tab.Button.Visible = (id ~= "cracked")
+	end
+	selectTab("steal")
+
+	-- painéis voltam a despencar no tema Hacker
+	local pieces = Shatter.prepare()
+	tween(overlay, 0.4, { GroupTransparency = 1 }).Completed:Once(function()
+		overlay:Destroy()
+	end)
+	Shatter.play(pieces)
+	notify("SUCCESS", L("NotifRestored"), L("NotifRestoredDesc"), 4)
+	Cracked.Busy = false
+end
+
+function Cracked.choose(kind: string)
+	if Cracked.Busy or not Cracked.Active then
+		return
+	end
+	Cracked.Busy = true
+	if kind == "red" then
+		Cracked.kick()
+	else
+		task.spawn(Cracked.reload)
+	end
+end
+
 local introGuiRef = nil
 
+--------------------------------------------------------------------
+-- INTRO (logo dourado: 3 barras + nome) — roda antes do hub
+--------------------------------------------------------------------
 local function playIntro()
 	-- ===== CONFIG =====
 	local INTRO_NAME = "Jn"
 	local SUBTITLE = "BELLA HUB"
 	local HOLD_TIME = 2.6 -- tempo parado antes de sumir (toque/clique pula)
+	local HACK_PRANK = true -- brincadeira "GUI HACKEADA" quando chega em 99% (false = desativa)
 
 	local GOLD_TOP = Color3.fromRGB(255, 208, 40)
 	local GOLD_BOT = Color3.fromRGB(226, 150, 0)
@@ -4781,6 +5392,23 @@ local function playIntro()
 		}),
 	})
 
+	-- Porcentagem do carregamento
+	local percentLabel = create("TextLabel", {
+		Name = "Percent",
+		Position = UDim2.fromOffset(0, 374),
+		Size = UDim2.fromOffset(DESIGN_W, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 11,
+		TextColor3 = GOLD_EDGE,
+		TextTransparency = 1,
+		Text = "0%",
+		Parent = stage,
+	})
+	table.insert(introConnections, loaderFill:GetPropertyChangedSignal("Size"):Connect(function()
+		percentLabel.Text = math.floor(loaderFill.Size.X.Scale * 100 + 0.5) .. "%"
+	end))
+
 	-- Pular com toque/clique
 	table.insert(introConnections, UserInputService.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -4808,6 +5436,197 @@ local function playIntro()
 		end
 		introGui:Destroy()
 		introGuiRef = nil
+	end
+
+	-- ===== BRINCADEIRA: GUI HACKEADA =====
+	local pranked = false
+
+	local function runHackPrank()
+		local rng = Random.new()
+		local black = Color3.new(0, 0, 0)
+		local cyan = Color3.fromRGB(0, 240, 255)
+		local magenta = Color3.fromRGB(255, 0, 200)
+		local red = Color3.fromRGB(255, 30, 60)
+		local viewport = camera.ViewportSize
+
+		local hackLayer = create("CanvasGroup", {
+			Name = "HackLayer",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = black,
+			BackgroundTransparency = 0.35,
+			GroupTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 50,
+			Parent = introGui,
+		})
+		tween(hackLayer, 0.08, { GroupTransparency = 0 })
+
+		local rainLayer = create("Frame", {
+			Name = "Rain",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 51,
+			Parent = hackLayer,
+		})
+
+		-- barras de glitch (pool fixo, só muda posição/cor)
+		local bars = {}
+		local barColors = { red, cyan, Color3.new(1, 1, 1), Color3.fromRGB(0, 255, 70) }
+		for index = 1, 14 do
+			bars[index] = create("Frame", {
+				BorderSizePixel = 0,
+				BackgroundTransparency = 1,
+				ZIndex = 90,
+				Parent = hackLayer,
+			})
+		end
+		local function glitchBars(chance: number)
+			for _, bar in ipairs(bars) do
+				if rng:NextNumber() < chance then
+					bar.Position = UDim2.fromScale(rng:NextNumber(0, 0.5), rng:NextNumber(0, 1))
+					bar.Size = UDim2.new(rng:NextNumber(0.2, 1), 0, 0, rng:NextInteger(2, 34))
+					bar.BackgroundColor3 = barColors[rng:NextInteger(1, #barColors)]
+					bar.BackgroundTransparency = rng:NextNumber(0.2, 0.75)
+				else
+					bar.BackgroundTransparency = 1
+				end
+			end
+		end
+
+		-- ETAPA 1: ERROR ERROR GUI ERROR com glitch (3s)
+		local errorGroup = create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 55,
+			Parent = hackLayer,
+		})
+		local function errorLabel(color: Color3, z: number)
+			return create("TextLabel", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.9, 0.5),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				Text = "ERROR\nERROR\nGUI ERROR",
+				TextScaled = true,
+				TextColor3 = color,
+				ZIndex = z,
+				Parent = errorGroup,
+			}, { create("UITextSizeConstraint", { MaxTextSize = 58 }) })
+		end
+		local errorGhost = errorLabel(cyan, 55)
+		local errorMain = errorLabel(red, 56)
+
+		local started = os.clock()
+		while alive and os.clock() - started < 3 do
+			glitchBars(0.55)
+			errorMain.Position = UDim2.new(0.5, rng:NextInteger(-10, 10), 0.5, rng:NextInteger(-6, 6))
+			errorGhost.Position = UDim2.new(0.5, rng:NextInteger(-18, 18), 0.5, rng:NextInteger(-8, 8))
+			errorMain.Visible = rng:NextNumber() > 0.12
+			hackLayer.BackgroundColor3 = rng:NextNumber() < 0.15 and Color3.fromRGB(70, 0, 10) or black
+			stage.Position = UDim2.new(0.5, rng:NextInteger(-8, 8), 0.5, rng:NextInteger(-5, 5))
+			task.wait(0.05)
+		end
+		stage.Visible = false
+		errorGroup.Visible = false
+		hackLayer.BackgroundColor3 = black
+		hackLayer.BackgroundTransparency = 0
+
+		-- ETAPA 2: hacker verde e preto + GUI HACKEADA (4s)
+		rainLayer.Visible = true
+		local columnsList = {}
+		local columnCount = math.clamp(math.floor(viewport.X / 26), 14, 48)
+		for index = 1, columnCount do
+			local x = (index - 1) / columnCount
+			local column = Hacker.column(rainLayer, rng, {
+				Position = UDim2.new(x, 0, 0, -360),
+				Size = UDim2.new(1 / columnCount, 0, 0, 352),
+				ZIndex = 51,
+			}, 22, 16, rng:NextNumber(0, 0.35))
+			columnsList[index] = column
+			loopTween(
+				column,
+				TweenInfo.new(rng:NextNumber(0.8, 1.6), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, rng:NextNumber(0, 1)),
+				{ Position = UDim2.new(x, 0, 1, 0) }
+			)
+		end
+
+		local hackStage = create("Frame", {
+			Name = "HackStage",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(600, 420),
+			BackgroundTransparency = 1,
+			ZIndex = 60,
+			Parent = hackLayer,
+		}, { create("UIScale", { Scale = math.clamp(math.min(viewport.X * 0.9 / 600, viewport.Y * 0.85 / 420), 0.5, 1.5) }) })
+
+		Hacker.figure(hackStage, 170, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(300, 120),
+		}, 62)
+
+		local function titleLabel(color: Color3, z: number)
+			return create("TextLabel", {
+				Position = UDim2.fromOffset(0, 215),
+				Size = UDim2.fromOffset(600, 70),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				Text = "GUI HACKEADA",
+				TextSize = 54,
+				TextColor3 = color,
+				ZIndex = z,
+				Parent = hackStage,
+			})
+		end
+		local titleGhostA = titleLabel(magenta, 70)
+		local titleGhostB = titleLabel(cyan, 71)
+		local titleMain = titleLabel(Color3.fromRGB(0, 255, 70), 72)
+		create("UIStroke", { Color = black, Thickness = 3, Parent = titleMain })
+
+		local subtitle = create("TextLabel", {
+			Position = UDim2.fromOffset(0, 300),
+			Size = UDim2.fromOffset(600, 26),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Code,
+			TextSize = 18,
+			TextColor3 = Color3.fromRGB(0, 255, 70),
+			Text = "",
+			ZIndex = 72,
+			Parent = hackStage,
+		})
+		create("UIStroke", { Color = black, Thickness = 2, Parent = subtitle })
+
+		local fullText = "> sistema comprometido"
+		local started2 = os.clock()
+		while alive and os.clock() - started2 < 4.2 do
+			local elapsed = os.clock() - started2
+			local shown = math.floor(math.min(1, elapsed / 1.6) * #fullText)
+			subtitle.Text = string.sub(fullText, 1, shown) .. ((math.floor(elapsed * 4) % 2 == 0) and "_" or " ")
+
+			local big = rng:NextNumber() < 0.18
+			local spread = big and 14 or 2
+			titleMain.Position = UDim2.fromOffset(rng:NextInteger(-spread, spread), 215)
+			titleGhostA.Position = UDim2.fromOffset(rng:NextInteger(-spread * 2, spread * 2), 215 + rng:NextInteger(-spread, spread))
+			titleGhostB.Position = UDim2.fromOffset(rng:NextInteger(-spread * 2, spread * 2), 215 + rng:NextInteger(-spread, spread))
+			glitchBars(big and 0.5 or 0)
+
+			columnsList[rng:NextInteger(1, #columnsList)].Text = Hacker.digits(rng, 22)
+			task.wait(0.06)
+		end
+
+		-- ETAPA 3: glitch final e some
+		local flashStart = os.clock()
+		while alive and os.clock() - flashStart < 0.45 do
+			glitchBars(0.9)
+			hackLayer.BackgroundColor3 = rng:NextNumber() < 0.3 and Color3.new(1, 1, 1) or black
+			hackStage.Position = UDim2.new(0.5, rng:NextInteger(-20, 20), 0.5, rng:NextInteger(-12, 12))
+			task.wait(0.04)
+		end
+		hackLayer.BackgroundColor3 = black
+		tween(hackLayer, 0.35, { GroupTransparency = 1 })
+		task.wait(0.4)
 	end
 
 	-- ===== ANIMAÇÃO =====
@@ -4851,13 +5670,24 @@ local function playIntro()
 		-- subtítulo e barra de carregamento
 		tween(subtitle, 0.6, { TextTransparency = 0.1 })
 		tween(loaderTrack, 0.4, { BackgroundTransparency = 0.2 })
+		tween(percentLabel, 0.4, { TextTransparency = 0.15 })
 		loaderFill.BackgroundTransparency = 0
-		tween(loaderFill, HOLD_TIME, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Linear)
+		tween(loaderFill, HOLD_TIME, { Size = UDim2.fromScale(HACK_PRANK and 0.99 or 1, 1) }, Enum.EasingStyle.Linear)
 
 		waitOrSkip(HOLD_TIME)
 	end
 
-	if alive then
+	if alive and HACK_PRANK then
+		-- chegou em 99%: começa a brincadeira
+		tween(loaderFill, 0.15, { Size = UDim2.fromScale(0.99, 1) }, Enum.EasingStyle.Linear)
+		task.wait(0.4)
+		if alive then
+			runHackPrank()
+			pranked = true
+		end
+	end
+
+	if alive and not pranked then
 		-- saída
 		for _, bar in ipairs(barObjects) do
 			tween(bar, 0.5, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -4865,6 +5695,7 @@ local function playIntro()
 		tween(nameGroup, 0.5, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(subtitle, 0.4, { TextTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(loaderTrack, 0.4, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(percentLabel, 0.4, { TextTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(loaderFill, 0.4, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(glowOuter, 0.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		tween(glowInner, 0.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -4878,6 +5709,7 @@ local function playIntro()
 	end
 
 	cleanupIntro()
+	return pranked
 end
 
 --------------------------------------------------------------------
@@ -4905,10 +5737,20 @@ end
 if not gui.Parent then
 	return
 end
+
+-- Se a brincadeira rodou, o hub entra "quebrado": tema Hacker, só a aba Cracked e painéis despencando
+if introOk and introError == true then
+	setTheme("hacker", true)
+	Cracked.enter()
+	Shatter.Pieces = Shatter.prepare()
+end
 gui.Enabled = true
 
 opened = true
 updateSnowState()
+if Shatter.Pieces then
+	Shatter.play(Shatter.Pieces)
+end
 
 -- Inicia o cronômetro (conta a partir da abertura do hub)
 do
@@ -4932,7 +5774,7 @@ tween(windowScale, 0.4, { Scale = baseScale }, Enum.EasingStyle.Back)
 tween(window, 0.3, { GroupTransparency = 0 })
 
 task.delay(0.5, function()
-	if gui.Parent then
+	if gui.Parent and not Cracked.Active then
 		notify("INFO", L("NotifWelcome"), L("NotifWelcomeDesc"), 4)
 	end
 end)
