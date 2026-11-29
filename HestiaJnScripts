@@ -2173,6 +2173,64 @@ local baseScale = 1
 local opened = false
 local windowVisible = true
 
+--------------------------------------------------------------------
+-- SONS (Pum nas abas / sino ao trocar de tema)
+-- Para trocar um som, mude o Id aqui.
+--------------------------------------------------------------------
+local SoundConfig = {
+	-- Alternativas para testar no lugar do Id da aba:
+	-- "rbxasset://sounds/switch.wav" | "rbxasset://sounds/snap.mp3" | "rbxasset://sounds/bass.mp3" (speed 1.6)
+	Tab = { Id = "rbxasset://sounds/button.wav", Volume = 0.5, Speed = 1.1 },
+	ChimeLow = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.7, Speed = 0.85 },
+	ChimeHigh = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.35, Speed = 1.7 },
+}
+
+local function makeSound(name: string)
+	local config = SoundConfig[name]
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = config.Id
+	sound.Volume = config.Volume
+	sound.PlaybackSpeed = config.Speed
+	sound.Parent = gui
+	return sound
+end
+
+local tabSound = makeSound("Tab")
+local chimeLow = makeSound("ChimeLow")
+local chimeHigh = makeSound("ChimeHigh")
+local tabSoundToken = 0
+
+local function playTabSound()
+	if not opened then
+		return
+	end
+	tabSoundToken += 1
+	local token = tabSoundToken
+	tabSound.TimePosition = 0
+	tabSound:Play()
+	-- corta o som para ficar curto, tipo "Pum"
+	task.delay(0.3, function()
+		if token == tabSoundToken and tabSound.Parent then
+			tabSound:Stop()
+		end
+	end)
+end
+
+local function playThemeSound()
+	if not opened then
+		return
+	end
+	chimeLow.TimePosition = 0
+	chimeLow:Play()
+	task.delay(0.07, function()
+		if chimeHigh.Parent then
+			chimeHigh.TimePosition = 0
+			chimeHigh:Play()
+		end
+	end)
+end
+
 local function isMobileDevice(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
@@ -3194,6 +3252,40 @@ do
 	topbarKitty.Visible = false
 end
 
+-- Cronômetro: tempo de GUI aberta (ao lado do nome)
+do
+	create("Frame", {
+		Name = "Timer",
+		LayoutOrder = 3,
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = R("Card"),
+		BorderSizePixel = 0,
+		Parent = brandRow,
+	}, {
+		corner(7),
+		stroke(R("Stroke"), 1),
+		create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+		create("TextLabel", {
+			Name = "Label",
+			Size = UDim2.fromOffset(0, 22),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Code,
+			TextSize = 12,
+			TextColor3 = R("Accent2"),
+			Text = "00:00",
+		}),
+	})
+
+	-- empurra bandeira/abóbora/árvore/gatinha para depois do cronômetro
+	for _, child in ipairs(brandRow:GetChildren()) do
+		if child:IsA("GuiObject") and child.Name ~= "Timer" and child.LayoutOrder == 3 then
+			child.LayoutOrder = 4
+		end
+	end
+end
+
 -- Controles (idioma, minimizar, fechar)
 local controls = create("Frame", {
 	Name = "Controls",
@@ -4093,6 +4185,7 @@ local function selectTab(id: string)
 	if currentTab == id then
 		return
 	end
+	playTabSound() -- som "Pum" ao trocar de aba
 	currentTab = id
 	styleTabs()
 
@@ -4255,6 +4348,7 @@ setTheme = function(themeId: string, silent: boolean?)
 	end
 
 	if not silent then
+		playThemeSound() -- som de sino ao trocar de tema
 		notify("SUCCESS", L("NotifTheme"), L("NotifThemeDesc", { name = L("Theme_" .. themeId) }))
 		if themeId == "jn" and backgroundImage.Image == "" then
 			notify("WARNING", L("NotifJnNoImage"), L("NotifJnNoImageDesc"), 6)
@@ -4798,6 +4892,25 @@ gui.Enabled = true
 
 opened = true
 updateSnowState()
+
+-- Inicia o cronômetro (conta a partir da abertura do hub)
+do
+	local timerLabel = brandRow.Timer.Label
+	local startTime = os.clock()
+	task.spawn(function()
+		while gui.Parent do
+			if windowVisible then
+				local elapsed = math.floor(os.clock() - startTime)
+				local h = elapsed // 3600
+				local m = (elapsed % 3600) // 60
+				local s = elapsed % 60
+				timerLabel.Text = h > 0 and string.format("%d:%02d:%02d", h, m, s) or string.format("%02d:%02d", m, s)
+			end
+			task.wait(1)
+		end
+	end)
+end
+
 tween(windowScale, 0.4, { Scale = baseScale }, Enum.EasingStyle.Back)
 tween(window, 0.3, { GroupTransparency = 0 })
 
