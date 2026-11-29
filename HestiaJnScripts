@@ -411,7 +411,7 @@ end
 --------------------------------------------------------------------
 -- Uma aba por jogo
 local Games = {
-	{ Id = "steal", TabKey = "Tab_Steal", TitleKey = "Game_StealAnEgg", DescKey = "Desc_Steal", Icon = "S" },
+	{ Id = "steal", TabKey = "Tab_Steal", TitleKey = "Game_StealAnEgg", DescKey = "Desc_Steal", Icon = "EGG" },
 	{ Id = "tsb", TabKey = "Tab_TSB", TitleKey = "Game_TSB", DescKey = "Desc_Game", Icon = "T" },
 	{ Id = "jjs", TabKey = "Tab_JJS", TitleKey = "Game_JJS", DescKey = "Desc_Game", Icon = "J" },
 	{ Id = "mm2", TabKey = "Tab_MM2", TitleKey = "Game_MM2", DescKey = "Desc_Game", Icon = "M" },
@@ -4175,8 +4175,15 @@ local function styleTabs()
 		tween(tab.Indicator, 0.2, { BackgroundTransparency = selected and 0 or 1, BackgroundColor3 = Theme.Accent })
 		tween(tab.Label, 0.2, { TextColor3 = selected and Theme.Text or Theme.SubText })
 		tween(tab.Badge, 0.2, { BackgroundTransparency = selected and 0 or 1, BackgroundColor3 = Theme.Accent })
-		tween(tab.Icon, 0.2, { TextColor3 = selected and Theme.AccentText or Theme.SubText })
+		if not tab.EmojiIcon then
+			tween(tab.Icon, 0.2, { TextColor3 = selected and Theme.AccentText or Theme.SubText })
+		end
 		tween(tab.BadgeStroke, 0.2, { Color = selected and Theme.Accent or Theme.Stroke })
+		if tab.EggParts then
+			for _, part in ipairs(tab.EggParts) do
+				tween(part, 0.2, { BackgroundColor3 = selected and Theme.AccentText or Theme.SubText })
+			end
+		end
 	end
 end
 addRefresher(styleTabs)
@@ -4246,6 +4253,14 @@ local function createTab(id: string, textKey: string, iconText: string, order: n
 		Parent = badge,
 	})
 
+	-- Ícone de ovo em emoji (substitui a letra)
+	local eggParts = nil
+	if iconText == "EGG" then
+		icon.Text = "🥚"
+		icon.TextSize = 14
+		icon.TextColor3 = Color3.new(1, 1, 1)
+	end
+
 	local label = create("TextLabel", {
 		Position = UDim2.fromOffset(46, 0),
 		Size = UDim2.new(1, -52, 1, 0),
@@ -4266,6 +4281,8 @@ local function createTab(id: string, textKey: string, iconText: string, order: n
 		BadgeStroke = badgeStroke,
 		Label = label,
 		Icon = icon,
+		EggParts = eggParts,
+		EmojiIcon = (iconText == "EGG"),
 		Page = page,
 	}
 
