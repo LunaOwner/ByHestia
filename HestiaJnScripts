@@ -533,8 +533,14 @@ local Scripts = {
 		TagKey = "TagMedium",
 		Url = "https://raw.githubusercontent.com/PulseZax/Loader/refs/heads/main/.lua",
 	},
-	{ Id = "lennon", Name = "Lennon", Game = "steal", Section = "medium", TagKey = "TagMedium", Blocked = true },
-	{ Id = "miranda", Name = "Miranda", Game = "steal", Section = "medium", TagKey = "TagMedium", Blocked = true },
+	{
+		Id = "moondiety",
+		Name = "Moondiety Hub",
+		Game = "steal",
+		Section = "medium",
+		TagKey = "TagMedium",
+		Url = "https://moondiety.com/loader",
+	},
 	-- The Strongest Battlegrounds
 	{
 		Id = "kittyware",
@@ -4162,16 +4168,9 @@ for _, info in ipairs(Games) do
 		end
 
 		createSectionLabel(scroll, "Section_Medium", nextOrder())
-		-- médios que funcionam
+		-- médios (Limbo Hub, Pulse, Moondiety Hub)
 		for _, entry in ipairs(Scripts) do
 			if entry.Game == "steal" and entry.Section == "medium" and not entry.Blocked then
-				createCard(scroll, entry, nextOrder())
-			end
-		end
-		-- aviso + médios bloqueados (Lennon e Miranda)
-		createNotice(scroll, nextOrder())
-		for _, entry in ipairs(Scripts) do
-			if entry.Game == "steal" and entry.Section == "medium" and entry.Blocked then
 				createCard(scroll, entry, nextOrder())
 			end
 		end
