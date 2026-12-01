@@ -1,11 +1,13 @@
 --!nonstrict
 --[[
 	BELLA HUB
-	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Créditos
-	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal, Bella (trocam ao vivo)
+	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Configuração + Créditos
+	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal, Bella, Hacker (trocam ao vivo)
 	Idiomas: PT-BR / EN-US (trocam ao vivo)
 	Intro: logo dourado (3 barras + nome) antes do hub. Toque/clique pula.
-	Atalho: RightShift (PC) ou botão "B" flutuante (mobile) para ocultar/mostrar
+	Atalho: RightShift (PC, pode ser trocado na aba Configuração) ou botão "B" flutuante (mobile) para ocultar/mostrar
+	Configuração: tecla de atalho, FOV, ESP Players, ESP Premium e entrada em servidor (JobId, reentrar, trocar)
+	Créditos: YouTube (em breve) e TikTok (Hestia e Jn Scripts) com botão de copiar o link
 	Pós-brincadeira: GUI "quebrada" com a aba Cracked (pílula vermelha J = kick / pílula azul H = recarrega tudo)
 ]]
 
@@ -14,10 +16,14 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
 
 local LocalPlayer = Players.LocalPlayer
 local GUI_NAME = "BellaHub"
 local INTRO_GUI_NAME = "BellaHubIntro"
+local ESP_GUI_NAME = "BellaHubESP"
 
 -- ===== FOTO DE FUNDO DO TEMA "JN SCRIPTS" =====
 -- Opção 1 (recomendada): salve a imagem na pasta "workspace" do executor com este nome.
@@ -358,6 +364,67 @@ local Localization = {
 		Reload_Msg3 = "> acesso concedido",
 		NotifRestored = "Interface restaurada",
 		NotifRestoredDesc = "Todas as abas foram carregadas.",
+
+		-- Créditos
+		Credits_YouTube = "YOUTUBE",
+		Credits_TikTok = "TIKTOK",
+		Credits_Soon = "Em breve",
+		Credits_Copy = "Copiar link",
+		Credits_Copied = "Copiado!",
+		NotifCopied = "Link copiado",
+		NotifCopiedDesc = "O link de {name} foi copiado.",
+		NotifCopyFail = "Não foi possível copiar",
+		NotifCopyFailDesc = "Seu executor não suporta copiar. Link: {url}",
+
+		-- Configuração
+		Tab_Config = "Configuração",
+		Config_Title = "Configuração",
+		Config_Desc = "Atalho, FOV, ESP e entrada em servidores.",
+		Section_Hotkey = "ATALHO",
+		Section_View = "VISUAL",
+		Section_ESP = "ESP",
+		Section_Server = "SERVIDOR",
+		Section_General = "GERAL",
+		Cfg_Hotkey = "Tecla para abrir e fechar a GUI",
+		Cfg_HotkeyDesc = "Clique no botão e aperte a nova tecla (Esc cancela).",
+		Cfg_HotkeyPress = "Aperte...",
+		Cfg_FovToggle = "FOV personalizado",
+		Cfg_FovToggleDesc = "Aplica o campo de visão escolhido abaixo.",
+		Cfg_FovSlider = "Campo de visão (FOV)",
+		Cfg_EspPlayers = "ESP Players",
+		Cfg_EspPlayersDesc = "Contorno e brilho nos jogadores, com a cor da equipe.",
+		Cfg_EspPremium = "ESP Premium",
+		Cfg_EspPremiumDesc = "Nome, distância e barra de vida sobre cada jogador.",
+		State_On = "ATIVADO",
+		State_Off = "DESATIVADO",
+		Cfg_JobIdPlaceholder = "Cole o JobId do servidor",
+		Cfg_Join = "Entrar",
+		Cfg_CopyJobIdTitle = "JobId do servidor atual",
+		Cfg_CopyJobIdDesc = "Copie para voltar neste servidor ou enviar a um amigo.",
+		Cfg_CopyJobId = "Copiar",
+		Cfg_RejoinTitle = "Reentrar no servidor",
+		Cfg_RejoinDesc = "Reconecta no servidor em que você está.",
+		Cfg_Rejoin = "Reentrar",
+		Cfg_HopTitle = "Trocar de servidor",
+		Cfg_HopDesc = "Entra em outro servidor público do mesmo jogo.",
+		Cfg_Hop = "Trocar",
+		Cfg_ResetTitle = "Restaurar padrões",
+		Cfg_ResetDesc = "Atalho, FOV e ESP voltam ao padrão.",
+		Cfg_Reset = "Restaurar",
+		NotifHotkey = "Atalho",
+		NotifHotkeyDesc = "Agora use {name} para ocultar e mostrar.",
+		NotifJoining = "Servidor",
+		NotifJoiningDesc = "Entrando no servidor...",
+		NotifJoinInvalid = "JobId inválido",
+		NotifJoinInvalidDesc = "Cole o JobId de um servidor deste jogo.",
+		NotifTeleportFail = "Falha ao entrar",
+		NotifTeleportFailDesc = "Não foi possível entrar no servidor.",
+		NotifHopNone = "Sem servidores",
+		NotifHopNoneDesc = "Nenhum servidor público disponível foi encontrado.",
+		NotifJobIdCopied = "JobId copiado",
+		NotifJobIdCopiedDesc = "O JobId do servidor atual foi copiado.",
+		NotifReset = "Configuração",
+		NotifResetDesc = "Valores padrão restaurados.",
 	},
 	["en-US"] = {
 		Tab_Steal = "Steal a Egg",
@@ -442,6 +509,67 @@ local Localization = {
 		Reload_Msg3 = "> access granted",
 		NotifRestored = "Interface restored",
 		NotifRestoredDesc = "All tabs were loaded.",
+
+		-- Credits
+		Credits_YouTube = "YOUTUBE",
+		Credits_TikTok = "TIKTOK",
+		Credits_Soon = "Coming soon",
+		Credits_Copy = "Copy link",
+		Credits_Copied = "Copied!",
+		NotifCopied = "Link copied",
+		NotifCopiedDesc = "{name}'s link was copied.",
+		NotifCopyFail = "Could not copy",
+		NotifCopyFailDesc = "Your executor doesn't support copying. Link: {url}",
+
+		-- Settings
+		Tab_Config = "Settings",
+		Config_Title = "Settings",
+		Config_Desc = "Hotkey, FOV, ESP and joining servers.",
+		Section_Hotkey = "HOTKEY",
+		Section_View = "VISUAL",
+		Section_ESP = "ESP",
+		Section_Server = "SERVER",
+		Section_General = "GENERAL",
+		Cfg_Hotkey = "Key to open and close the GUI",
+		Cfg_HotkeyDesc = "Click the button and press the new key (Esc cancels).",
+		Cfg_HotkeyPress = "Press...",
+		Cfg_FovToggle = "Custom FOV",
+		Cfg_FovToggleDesc = "Applies the field of view chosen below.",
+		Cfg_FovSlider = "Field of view (FOV)",
+		Cfg_EspPlayers = "ESP Players",
+		Cfg_EspPlayersDesc = "Outline and glow on players, using the team color.",
+		Cfg_EspPremium = "ESP Premium",
+		Cfg_EspPremiumDesc = "Name, distance and health bar above each player.",
+		State_On = "ENABLED",
+		State_Off = "DISABLED",
+		Cfg_JobIdPlaceholder = "Paste the server JobId",
+		Cfg_Join = "Join",
+		Cfg_CopyJobIdTitle = "Current server JobId",
+		Cfg_CopyJobIdDesc = "Copy it to come back to this server or send it to a friend.",
+		Cfg_CopyJobId = "Copy",
+		Cfg_RejoinTitle = "Rejoin server",
+		Cfg_RejoinDesc = "Reconnects to the server you are in.",
+		Cfg_Rejoin = "Rejoin",
+		Cfg_HopTitle = "Switch server",
+		Cfg_HopDesc = "Joins another public server of the same game.",
+		Cfg_Hop = "Switch",
+		Cfg_ResetTitle = "Restore defaults",
+		Cfg_ResetDesc = "Hotkey, FOV and ESP go back to default.",
+		Cfg_Reset = "Restore",
+		NotifHotkey = "Hotkey",
+		NotifHotkeyDesc = "Now use {name} to hide and show.",
+		NotifJoining = "Server",
+		NotifJoiningDesc = "Joining the server...",
+		NotifJoinInvalid = "Invalid JobId",
+		NotifJoinInvalidDesc = "Paste the JobId of a server of this game.",
+		NotifTeleportFail = "Could not join",
+		NotifTeleportFailDesc = "It was not possible to join the server.",
+		NotifHopNone = "No servers",
+		NotifHopNoneDesc = "No available public server was found.",
+		NotifJobIdCopied = "JobId copied",
+		NotifJobIdCopiedDesc = "The current server JobId was copied.",
+		NotifReset = "Settings",
+		NotifResetDesc = "Default values restored.",
 	},
 }
 
@@ -754,7 +882,7 @@ local function getHui()
 	return nil
 end
 
-local function mountGui(screenGui: ScreenGui)
+local function mountGui(screenGui: Instance)
 	local mounted = false
 	local hui = getHui()
 	if hui then
@@ -783,7 +911,7 @@ do
 		table.insert(candidates, playerGui)
 	end
 	for _, container in ipairs(candidates) do
-		for _, name in ipairs({ GUI_NAME, INTRO_GUI_NAME }) do
+		for _, name in ipairs({ GUI_NAME, INTRO_GUI_NAME, ESP_GUI_NAME }) do
 			pcall(function()
 				local old = container:FindFirstChild(name)
 				if old then
@@ -4349,125 +4477,1036 @@ for index, mode in ipairs({ "auto", "mobile", "pc" }) do
 end
 
 --------------------------------------------------------------------
--- ABA: CRÉDITOS (By Hestia💯 sempre rosa, independente do tema)
+-- CONFIGURAÇÃO: estado e funcionalidades (FOV, ESP, servidor, atalho)
 --------------------------------------------------------------------
-local creditsPage = createPage("CreditsPage")
+local Config = {
+	DefaultHotkey = Enum.KeyCode.RightShift,
+	Hotkey = Enum.KeyCode.RightShift,
+	Capturing = false,
+	LastCapture = 0,
+	FovEnabled = false,
+	Fov = 70,
+	DefaultFov = 70,
+	FovMin = 30,
+	FovMax = 120,
+	HotkeyButton = nil,
+	EspPlayers = false,
+	EspPremium = false,
+	Busy = false,
+	Syncers = {}, -- funções que atualizam a interface com o estado real
+}
+
+do
+	local camera = Workspace.CurrentCamera
+	if camera then
+		Config.DefaultFov = math.floor(camera.FieldOfView + 0.5)
+		Config.Fov = Config.DefaultFov
+	end
+end
+
+Config.Fov = math.clamp(Config.Fov, Config.FovMin, Config.FovMax)
+
+-- Lógica da configuração em bloco próprio (limite de 200 variáveis locais do Luau)
+local copyToClipboard
+do
+copyToClipboard = function(text: string): boolean
+	local copier = setclipboard or toclipboard or (syn and syn.write_clipboard) or (Clipboard and Clipboard.set)
+	if not copier then
+		return false
+	end
+	return (pcall(copier, text))
+end
+
+---------------- FOV ----------------
+local fovCameraConnection = nil
+local fovWorkspaceConnection = nil
+
+local function applyFov()
+	local camera = Workspace.CurrentCamera
+	if camera and Config.FovEnabled and camera.FieldOfView ~= Config.Fov then
+		camera.FieldOfView = Config.Fov
+	end
+end
+
+local function bindFovCamera()
+	if fovCameraConnection then
+		fovCameraConnection:Disconnect()
+		fovCameraConnection = nil
+	end
+	local camera = Workspace.CurrentCamera
+	if camera then
+		fovCameraConnection = camera:GetPropertyChangedSignal("FieldOfView"):Connect(applyFov)
+	end
+	applyFov()
+end
+
+function Config.setFovEnabled(enabled: boolean)
+	if enabled then
+		if Config.FovEnabled then
+			applyFov()
+			return
+		end
+		Config.FovEnabled = true
+		bindFovCamera()
+		fovWorkspaceConnection = Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindFovCamera)
+	else
+		if not Config.FovEnabled then
+			return
+		end
+		Config.FovEnabled = false
+		if fovCameraConnection then
+			fovCameraConnection:Disconnect()
+			fovCameraConnection = nil
+		end
+		if fovWorkspaceConnection then
+			fovWorkspaceConnection:Disconnect()
+			fovWorkspaceConnection = nil
+		end
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.FieldOfView = Config.DefaultFov
+		end
+	end
+end
+
+function Config.setFovValue(value: number)
+	Config.Fov = math.clamp(math.floor(value + 0.5), Config.FovMin, Config.FovMax)
+	applyFov()
+end
+
+---------------- ESP ----------------
+local Esp = { Folder = nil, Entries = {}, Running = false, Connections = {}, Accumulator = 0, Beat = nil }
+local ESP_DEFAULT_COLOR = Color3.fromRGB(255, 70, 120)
+
+local function espColorFor(player: Player): Color3
+	if player.Team then
+		return player.TeamColor.Color
+	end
+	return ESP_DEFAULT_COLOR
+end
+
+local function clearVisuals(entry)
+	for _, visualConnection in ipairs(entry.VisualConnections) do
+		visualConnection:Disconnect()
+	end
+	table.clear(entry.VisualConnections)
+	if entry.Highlight then
+		entry.Highlight:Destroy()
+		entry.Highlight = nil
+	end
+	if entry.Billboard then
+		entry.Billboard:Destroy()
+		entry.Billboard = nil
+	end
+	entry.Parts = nil
+	entry.Head = nil
+	entry.Humanoid = nil
+end
+
+local function updateInfo(entry)
+	local parts = entry.Parts
+	local humanoid = entry.Humanoid
+	if not parts then
+		return
+	end
+	local healthText = ""
+	if humanoid then
+		local ratio = math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1)
+		parts.Fill.Size = UDim2.fromScale(ratio, 1)
+		parts.Fill.BackgroundColor3 = Color3.fromRGB(255, 60, 60):Lerp(Color3.fromRGB(60, 230, 110), ratio)
+		healthText = string.format("  |  %d HP", math.ceil(humanoid.Health))
+	end
+	parts.Info.Text = string.format("%dm%s", entry.Distance or 0, healthText)
+end
+
+local function recolorEntry(entry)
+	if entry.Highlight then
+		entry.Highlight.FillColor = espColorFor(entry.Player)
+	end
+end
+
+local function buildVisuals(entry)
+	clearVisuals(entry)
+	local player = entry.Player
+	local character = player.Character
+	if not character or not Esp.Folder then
+		return
+	end
+
+	if Config.EspPlayers then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = player.Name
+		highlight.Adornee = character
+		highlight.FillColor = espColorFor(player)
+		highlight.OutlineColor = Color3.new(1, 1, 1)
+		highlight.FillTransparency = 0.6
+		highlight.OutlineTransparency = 0
+		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		highlight.Parent = Esp.Folder
+		entry.Highlight = highlight
+	end
+
+	if Config.EspPremium then
+		local head = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+		if head then
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			local billboard = Instance.new("BillboardGui")
+			billboard.Name = player.Name
+			billboard.Adornee = head
+			billboard.AlwaysOnTop = true
+			billboard.ResetOnSpawn = false
+			billboard.Size = UDim2.fromOffset(150, 44)
+			billboard.StudsOffset = Vector3.new(0, 3, 0)
+			billboard.MaxDistance = 3000
+
+			local nameLabel = create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 18),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = player.DisplayName,
+				Parent = billboard,
+			}, { create("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.2 }) })
+			nameLabel.TextColor3 = espColorFor(player):Lerp(Color3.new(1, 1, 1), 0.55)
+
+			local infoLabel = create("TextLabel", {
+				Position = UDim2.fromOffset(0, 18),
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				TextSize = 11,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = "",
+				Parent = billboard,
+			}, { create("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1 }) })
+
+			local track = create("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 35),
+				Size = UDim2.fromOffset(90, 5),
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				Parent = billboard,
+			}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+			local fill = create("Frame", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundColor3 = Color3.fromRGB(60, 230, 110),
+				BorderSizePixel = 0,
+				Parent = track,
+			}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+			billboard.Parent = Esp.Folder
+			entry.Billboard = billboard
+			entry.Parts = { Info = infoLabel, Fill = fill, Name = nameLabel }
+			entry.Head = head
+			entry.Humanoid = humanoid
+			entry.Distance = 0
+
+			if humanoid then
+				table.insert(entry.VisualConnections, humanoid.HealthChanged:Connect(function()
+					updateInfo(entry)
+				end))
+			end
+			updateInfo(entry)
+		end
+	end
+end
+
+local function onEspCharacter(entry, character)
+	task.spawn(function()
+		character:WaitForChild("Head", 5)
+		if Esp.Running and entry.Player.Character == character and Esp.Entries[entry.Player] == entry then
+			buildVisuals(entry)
+		end
+	end)
+end
+
+local function trackPlayer(player: Player)
+	if player == LocalPlayer or Esp.Entries[player] then
+		return
+	end
+	local entry = { Player = player, Connections = {}, VisualConnections = {} }
+	Esp.Entries[player] = entry
+	table.insert(entry.Connections, player.CharacterAdded:Connect(function(character)
+		onEspCharacter(entry, character)
+	end))
+	table.insert(entry.Connections, player.CharacterRemoving:Connect(function()
+		clearVisuals(entry)
+	end))
+	table.insert(entry.Connections, player:GetPropertyChangedSignal("TeamColor"):Connect(function()
+		recolorEntry(entry)
+	end))
+	if player.Character then
+		onEspCharacter(entry, player.Character)
+	end
+end
+
+local function untrackPlayer(player: Player)
+	local entry = Esp.Entries[player]
+	if not entry then
+		return
+	end
+	Esp.Entries[player] = nil
+	for _, entryConnection in ipairs(entry.Connections) do
+		entryConnection:Disconnect()
+	end
+	clearVisuals(entry)
+end
+
+local function stepEsp(dt: number)
+	Esp.Accumulator += dt
+	if Esp.Accumulator < 0.12 then
+		return
+	end
+	Esp.Accumulator = 0
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local origin = camera.CFrame.Position
+	for _, entry in pairs(Esp.Entries) do
+		local head = entry.Head
+		if head and head.Parent and entry.Parts then
+			entry.Distance = math.floor((head.Position - origin).Magnitude + 0.5)
+			updateInfo(entry)
+		end
+	end
+end
+
+function Esp.stop()
+	if Esp.Beat then
+		Esp.Beat:Disconnect()
+		Esp.Beat = nil
+	end
+	for _, espConnection in ipairs(Esp.Connections) do
+		espConnection:Disconnect()
+	end
+	table.clear(Esp.Connections)
+	for player in pairs(Esp.Entries) do
+		untrackPlayer(player)
+	end
+	if Esp.Folder then
+		Esp.Folder:Destroy()
+		Esp.Folder = nil
+	end
+	Esp.Running = false
+end
+
+function Esp.sync()
+	if Config.EspPlayers or Config.EspPremium then
+		if not Esp.Running then
+			Esp.Running = true
+			Esp.Folder = Instance.new("Folder")
+			Esp.Folder.Name = ESP_GUI_NAME
+			mountGui(Esp.Folder)
+			table.insert(Esp.Connections, Players.PlayerAdded:Connect(trackPlayer))
+			table.insert(Esp.Connections, Players.PlayerRemoving:Connect(untrackPlayer))
+			for _, player in ipairs(Players:GetPlayers()) do
+				trackPlayer(player)
+			end
+		else
+			for _, entry in pairs(Esp.Entries) do
+				if entry.Player.Character then
+					buildVisuals(entry)
+				end
+			end
+		end
+
+		if Config.EspPremium and not Esp.Beat then
+			Esp.Beat = RunService.Heartbeat:Connect(stepEsp)
+		elseif not Config.EspPremium and Esp.Beat then
+			Esp.Beat:Disconnect()
+			Esp.Beat = nil
+		end
+	else
+		Esp.stop()
+	end
+end
+
+function Config.setEspPlayers(enabled: boolean)
+	Config.EspPlayers = enabled
+	Esp.sync()
+end
+
+function Config.setEspPremium(enabled: boolean)
+	Config.EspPremium = enabled
+	Esp.sync()
+end
+
+---------------- SERVIDOR ----------------
+connect(TeleportService.TeleportInitFailed, function(player)
+	if player == LocalPlayer then
+		Config.Busy = false
+		notify("ERROR", L("NotifTeleportFail"), L("NotifTeleportFailDesc"), 5)
+	end
+end)
+
+local function safeTeleport(action)
+	if Config.Busy then
+		return
+	end
+	Config.Busy = true
+	local ok, teleportError = pcall(action)
+	if not ok then
+		Config.Busy = false
+		warn("[BellaHub] " .. tostring(teleportError))
+		notify("ERROR", L("NotifTeleportFail"), L("NotifTeleportFailDesc"), 5)
+	else
+		task.delay(8, function()
+			Config.Busy = false
+		end)
+	end
+end
+
+function Config.joinJobId(raw: string?)
+	local jobId = string.gsub(raw or "", "%s", "")
+	if #jobId < 8 or not string.match(jobId, "^[%w%-]+$") then
+		notify("WARNING", L("NotifJoinInvalid"), L("NotifJoinInvalidDesc"), 4)
+		return
+	end
+	notify("INFO", L("NotifJoining"), L("NotifJoiningDesc"), 3)
+	safeTeleport(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, LocalPlayer)
+	end)
+end
+
+function Config.copyJobId()
+	if copyToClipboard(game.JobId) then
+		notify("SUCCESS", L("NotifJobIdCopied"), L("NotifJobIdCopiedDesc"), 3)
+	else
+		notify("WARNING", L("NotifCopyFail"), L("NotifCopyFailDesc", { url = game.JobId }), 6)
+	end
+end
+
+function Config.rejoin()
+	notify("INFO", L("NotifJoining"), L("NotifJoiningDesc"), 3)
+	safeTeleport(function()
+		if #Players:GetPlayers() <= 1 then
+			LocalPlayer:Kick("Rejoining...")
+			task.wait()
+			TeleportService:Teleport(game.PlaceId, LocalPlayer)
+		else
+			TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+		end
+	end)
+end
+
+function Config.hop()
+	if Config.Busy then
+		return
+	end
+	Config.Busy = true
+	notify("INFO", L("NotifJoining"), L("NotifJoiningDesc"), 3)
+
+	task.spawn(function()
+		local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", game.PlaceId)
+		local fetched, body = pcall(function()
+			return (game :: any):HttpGet(url)
+		end)
+		if not fetched or type(body) ~= "string" then
+			Config.Busy = false
+			notify("ERROR", L("NotifTeleportFail"), L("NotifTeleportFailDesc"), 5)
+			return
+		end
+
+		local decoded, data = pcall(function()
+			return HttpService:JSONDecode(body)
+		end)
+		local candidates = {}
+		if decoded and type(data) == "table" and type(data.data) == "table" then
+			for _, server in ipairs(data.data) do
+				if type(server) == "table" and server.id ~= game.JobId and server.playing and server.maxPlayers and server.playing < server.maxPlayers then
+					table.insert(candidates, server.id)
+				end
+			end
+		end
+
+		if #candidates == 0 then
+			Config.Busy = false
+			notify("WARNING", L("NotifHopNone"), L("NotifHopNoneDesc"), 5)
+			return
+		end
+
+		local target = candidates[math.random(1, #candidates)]
+		local ok, teleportError = pcall(function()
+			TeleportService:TeleportToPlaceInstance(game.PlaceId, target, LocalPlayer)
+		end)
+		if not ok then
+			Config.Busy = false
+			warn("[BellaHub] " .. tostring(teleportError))
+			notify("ERROR", L("NotifTeleportFail"), L("NotifTeleportFailDesc"), 5)
+		else
+			task.delay(8, function()
+				Config.Busy = false
+			end)
+		end
+	end)
+end
+
+---------------- ATALHO ----------------
+function Config.renderHotkey()
+	if Config.HotkeyButton then
+		Config.HotkeyButton.Text = Config.Capturing and L("Cfg_HotkeyPress") or Config.Hotkey.Name
+	end
+end
+
+function Config.startCapture()
+	Config.Capturing = true
+	Config.renderHotkey()
+end
+
+function Config.handleCapture(input: InputObject)
+	if input.UserInputType ~= Enum.UserInputType.Keyboard or input.KeyCode == Enum.KeyCode.Unknown then
+		return
+	end
+	Config.Capturing = false
+	Config.LastCapture = os.clock()
+	if input.KeyCode ~= Enum.KeyCode.Escape then
+		Config.Hotkey = input.KeyCode
+		notify("SUCCESS", L("NotifHotkey"), L("NotifHotkeyDesc", { name = Config.Hotkey.Name }), 3)
+	end
+	Config.renderHotkey()
+end
+
+---------------- GERAL ----------------
+function Config.syncUi()
+	for _, sync in ipairs(Config.Syncers) do
+		sync()
+	end
+end
+
+function Config.reset()
+	Config.Capturing = false
+	Config.Hotkey = Config.DefaultHotkey
+	Config.Fov = Config.DefaultFov
+	Config.setFovEnabled(false)
+	Config.EspPlayers = false
+	Config.EspPremium = false
+	Esp.sync()
+	Config.syncUi()
+	notify("SUCCESS", L("NotifReset"), L("NotifResetDesc"), 3)
+end
+
+function Config.refreshLanguage()
+	Config.renderHotkey()
+end
+
+function Config.cleanup()
+	Config.setFovEnabled(false)
+	Esp.stop()
+end
+end -- fim do bloco de lógica
+
+--------------------------------------------------------------------
+-- ABA: CONFIGURAÇÃO (interface)
+--------------------------------------------------------------------
+local configPage
+do
+local CFG_RED = Color3.fromRGB(230, 60, 75)
+local CFG_GREEN = Color3.fromRGB(46, 204, 113)
+
+configPage = createPage("ConfigPage")
+createHeader(configPage, "Config_Title", "Config_Desc")
+local configScroll = createScroll(configPage, UDim2.fromOffset(0, 58), UDim2.new(1, 0, 1, -58))
+
+local configOrder = 0
+local function nextConfigOrder()
+	configOrder += 1
+	return configOrder
+end
+
+local function createConfigCard(titleKey: string, descKey: string, height: number?)
+	local card = registerSurface(create("Frame", {
+		Name = "ConfigCard",
+		LayoutOrder = nextConfigOrder(),
+		Size = UDim2.new(1, 0, 0, height or 66),
+		BackgroundColor3 = R("Card"),
+		BorderSizePixel = 0,
+		Parent = configScroll,
+	}, { corner(12), stroke(R("Stroke"), 1) }))
+
+	local title = create("TextLabel", {
+		Position = UDim2.fromOffset(16, 11),
+		Size = UDim2.new(1, -190, 0, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = R("Text"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = card,
+	})
+	bind(title, titleKey)
+
+	if descKey then
+		local description = create("TextLabel", {
+			Position = UDim2.fromOffset(16, 32),
+			Size = UDim2.new(1, -190, 0, 28),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			TextSize = 12,
+			TextColor3 = R("SubText"),
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = card,
+		})
+		bind(description, descKey)
+	end
+	return card
+end
+
+local function createActionButton(card: Instance, textKey: string, width: number)
+	local button = create("TextButton", {
+		Name = "Action",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(width, 34),
+		BackgroundColor3 = R("Accent"),
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextColor3 = R("AccentText"),
+		Parent = card,
+	}, { corner(10), create("UIScale", { Name = "PressScale" }) })
+	local binding = bind(button, textKey)
+
+	connect(button.MouseButton1Down, function()
+		tween(button.PressScale, 0.08, { Scale = 0.95 })
+	end)
+	connect(button.MouseButton1Up, function()
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+	connect(button.MouseLeave, function()
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+	return button, binding
+end
+
+-- Toggle: vermelho = DESATIVADO, verde = ATIVADO. getState devolve o estado real.
+local function createToggleRow(titleKey: string, descKey: string, getState, onChange)
+	local card = createConfigCard(titleKey, descKey)
+	local button, binding = createActionButton(card, "State_Off", 124)
+	button.BackgroundColor3 = CFG_RED
+	button.TextColor3 = Color3.new(1, 1, 1)
+	-- o botão não segue o tema: vermelho/verde fixos
+	for index = #themedItems, 1, -1 do
+		if themedItems[index].Instance == button then
+			table.remove(themedItems, index)
+		end
+	end
+
+	local function sync()
+		local on = getState()
+		binding.Key = on and "State_On" or "State_Off"
+		applyBinding(binding)
+		tween(button, 0.2, { BackgroundColor3 = on and CFG_GREEN or CFG_RED })
+	end
+	table.insert(Config.Syncers, sync)
+
+	connect(button.MouseButton1Click, function()
+		onChange(not getState())
+		sync()
+	end)
+	sync()
+	return card
+end
+
+local function createSliderRow(titleKey: string, minValue: number, maxValue: number, getValue, onChange)
+	local card = createConfigCard(titleKey, nil, 66)
+
+	local valueLabel = create("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 11),
+		Size = UDim2.fromOffset(60, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		TextColor3 = R("Accent2"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = card,
+	})
+
+	local track = create("Frame", {
+		Name = "Track",
+		Position = UDim2.new(0, 16, 0, 46),
+		Size = UDim2.new(1, -32, 0, 6),
+		BackgroundColor3 = R("CardHover"),
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	local fill = create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = R("Accent"),
+		BorderSizePixel = 0,
+		Parent = track,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	local knob = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = track,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	-- área de toque maior que a barra
+	local hit = create("TextButton", {
+		Name = "Hit",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.new(1, 0, 0, 24),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 3,
+		Parent = track,
+	})
+
+	local function render()
+		local value = getValue()
+		local ratio = (value - minValue) / (maxValue - minValue)
+		fill.Size = UDim2.fromScale(ratio, 1)
+		knob.Position = UDim2.fromScale(ratio, 0.5)
+		valueLabel.Text = tostring(value)
+	end
+	table.insert(Config.Syncers, render)
+
+	local dragging = false
+	local function updateFromInput(input: InputObject)
+		local width = track.AbsoluteSize.X
+		if width <= 0 then
+			return
+		end
+		local ratio = math.clamp((input.Position.X - track.AbsolutePosition.X) / width, 0, 1)
+		onChange(minValue + (maxValue - minValue) * ratio)
+		render()
+	end
+
+	connect(hit.InputBegan, function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			updateFromInput(input)
+		end
+	end)
+	connect(UserInputService.InputChanged, function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			updateFromInput(input)
+		end
+	end)
+	connect(UserInputService.InputEnded, function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	render()
+	return card
+end
+
+-- ATALHO
+createSectionLabel(configScroll, "Section_Hotkey", nextConfigOrder())
+do
+	local card = createConfigCard("Cfg_Hotkey", "Cfg_HotkeyDesc")
+	local button = createActionButton(card, "Cfg_Hotkey", 124)
+	button.Text = Config.Hotkey.Name
+	-- o texto deste botão é o nome da tecla, não uma chave de idioma
+	for index = #bindings, 1, -1 do
+		if bindings[index].Instance == button then
+			table.remove(bindings, index)
+		end
+	end
+	Config.HotkeyButton = button
+	table.insert(Config.Syncers, Config.renderHotkey)
+
+	connect(button.MouseButton1Click, function()
+		if Config.Capturing then
+			Config.Capturing = false
+			Config.renderHotkey()
+		else
+			Config.startCapture()
+		end
+	end)
+end
+
+-- VISUAL
+createSectionLabel(configScroll, "Section_View", nextConfigOrder())
+createToggleRow("Cfg_FovToggle", "Cfg_FovToggleDesc", function()
+	return Config.FovEnabled
+end, function(enabled)
+	Config.setFovEnabled(enabled)
+end)
+createSliderRow("Cfg_FovSlider", Config.FovMin, Config.FovMax, function()
+	return Config.Fov
+end, function(value)
+	Config.setFovValue(value)
+end)
+
+-- ESP
+createSectionLabel(configScroll, "Section_ESP", nextConfigOrder())
+createToggleRow("Cfg_EspPlayers", "Cfg_EspPlayersDesc", function()
+	return Config.EspPlayers
+end, function(enabled)
+	Config.setEspPlayers(enabled)
+end)
+createToggleRow("Cfg_EspPremium", "Cfg_EspPremiumDesc", function()
+	return Config.EspPremium
+end, function(enabled)
+	Config.setEspPremium(enabled)
+end)
+
+-- SERVIDOR
+createSectionLabel(configScroll, "Section_Server", nextConfigOrder())
+do
+	local card = createConfigCard("Cfg_Join", nil, 62)
+	-- título da linha de entrada por JobId
+	card.Size = UDim2.new(1, 0, 0, 62)
+	for _, child in ipairs(card:GetChildren()) do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
+	end
+	for index = #bindings, 1, -1 do
+		if bindings[index].Instance.Parent == nil then
+			table.remove(bindings, index)
+		end
+	end
+
+	local box = create("TextBox", {
+		Name = "JobId",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 14, 0.5, 0),
+		Size = UDim2.new(1, -156, 0, 34),
+		BackgroundColor3 = R("CardHover"),
+		BorderSizePixel = 0,
+		ClearTextOnFocus = false,
+		Font = Enum.Font.Gotham,
+		TextSize = 13,
+		TextColor3 = R("Text"),
+		PlaceholderColor3 = R("SubText"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = "",
+		Parent = card,
+	}, {
+		corner(10),
+		create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+	})
+	bind(box, "Cfg_JobIdPlaceholder", "PlaceholderText")
+
+	local joinButton = createActionButton(card, "Cfg_Join", 112)
+	connect(joinButton.MouseButton1Click, function()
+		Config.joinJobId(box.Text)
+	end)
+end
+
+do
+	local card = createConfigCard("Cfg_CopyJobIdTitle", "Cfg_CopyJobIdDesc")
+	local button = createActionButton(card, "Cfg_CopyJobId", 112)
+	connect(button.MouseButton1Click, Config.copyJobId)
+end
+do
+	local card = createConfigCard("Cfg_RejoinTitle", "Cfg_RejoinDesc")
+	local button = createActionButton(card, "Cfg_Rejoin", 112)
+	connect(button.MouseButton1Click, Config.rejoin)
+end
+do
+	local card = createConfigCard("Cfg_HopTitle", "Cfg_HopDesc")
+	local button = createActionButton(card, "Cfg_Hop", 112)
+	connect(button.MouseButton1Click, Config.hop)
+end
+
+-- GERAL
+createSectionLabel(configScroll, "Section_General", nextConfigOrder())
+do
+	local card = createConfigCard("Cfg_ResetTitle", "Cfg_ResetDesc")
+	local button = createActionButton(card, "Cfg_Reset", 112)
+	connect(button.MouseButton1Click, Config.reset)
+end
+end -- fim da interface de configuração
+
+--------------------------------------------------------------------
+-- ABA: CRÉDITOS (YouTube e TikTok com botão de copiar)
+--------------------------------------------------------------------
+local creditsPage
+do
+-- Cole o link do canal do YouTube aqui quando tiver (vazio = aparece "Em breve")
+local YOUTUBE_URL = ""
+local TIKTOK_HESTIA_URL = "https://www.tiktok.com/@drained.p"
+local TIKTOK_JN_URL = "https://www.tiktok.com/@jndoclipe"
+
+creditsPage = createPage("CreditsPage")
 createHeader(creditsPage, "Credits", "CreditsDesc")
+local creditsScroll = createScroll(creditsPage, UDim2.fromOffset(0, 58), UDim2.new(1, 0, 1, -58))
 
-local creditsCard = registerSurface(create("Frame", {
-	Name = "CreditsCard",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.58),
-	Size = UDim2.new(1, 0, 0, 170),
-	BackgroundColor3 = R("Card"),
-	BorderSizePixel = 0,
-	Parent = creditsPage,
-}, { corner(18), stroke(HESTIA_PINK, 1.5, 0.35) }))
-
--- No tema Bella (claro) o cartão fica ameixa escuro para o "By Hestia" rosa continuar legível
-local function refreshCreditsCard()
-	tween(creditsCard, 0.35, {
-		BackgroundColor3 = currentTheme == "bella" and Color3.fromRGB(92, 22, 64) or Theme.Card,
+local function buildYoutubeIcon(card: Instance)
+	local box = create("Frame", {
+		Position = UDim2.fromOffset(16, 20),
+		Size = UDim2.fromOffset(54, 38),
+		BackgroundColor3 = Color3.fromRGB(255, 0, 0),
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { corner(10) })
+	-- triângulo de "play": metade direita de um losango recortado
+	local clip = create("Frame", {
+		Position = UDim2.fromOffset(23, 9),
+		Size = UDim2.fromOffset(10, 20),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Parent = box,
+	})
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(0, 10),
+		Size = UDim2.fromOffset(14, 14),
+		Rotation = 45,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Parent = clip,
 	})
 end
-addRefresher(refreshCreditsCard)
 
--- Brilhos rosa pulsando atrás do nome (cores fixas, não seguem o tema)
-local glowOuter = create("Frame", {
-	Name = "GlowOuter",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(320, 120),
-	BackgroundColor3 = HESTIA_HOT,
-	BackgroundTransparency = 0.92,
-	BorderSizePixel = 0,
-	ZIndex = 1,
-	Parent = creditsCard,
-}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-pulseTween(glowOuter, 1.6, { BackgroundTransparency = 0.82 })
-
-local glowInner = create("Frame", {
-	Name = "GlowInner",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(210, 74),
-	BackgroundColor3 = HESTIA_PINK,
-	BackgroundTransparency = 0.88,
-	BorderSizePixel = 0,
-	ZIndex = 1,
-	Parent = creditsCard,
-}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-pulseTween(glowInner, 1.2, { BackgroundTransparency = 0.72 })
-
-local creditsRow = create("Frame", {
-	Name = "Row",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(0, 0),
-	AutomaticSize = Enum.AutomaticSize.XY,
-	BackgroundTransparency = 1,
-	ZIndex = 2,
-	Parent = creditsCard,
-}, {
-	create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-	}),
-})
-
-local hestiaLabel = create("TextLabel", {
-	Name = "Hestia",
-	LayoutOrder = 1,
-	Size = UDim2.fromOffset(0, 48),
-	AutomaticSize = Enum.AutomaticSize.X,
-	BackgroundTransparency = 1,
-	Font = Enum.Font.GothamBlack,
-	TextSize = 38,
-	TextColor3 = Color3.new(1, 1, 1),
-	Text = "By Hestia",
-	ZIndex = 3,
-	Parent = creditsRow,
-})
-
-local hestiaShine = create("UIGradient", {
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, HESTIA_PINK),
-		ColorSequenceKeypoint.new(0.5, HESTIA_LIGHT),
-		ColorSequenceKeypoint.new(1, HESTIA_PINK),
-	}),
-	Offset = Vector2.new(-1, 0),
-	Parent = hestiaLabel,
-})
-do
-	local shine = TweenService:Create(
-		hestiaShine,
-		TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
-		{ Offset = Vector2.new(1, 0) }
-	)
-	shine:Play()
-	table.insert(loopTweens, shine)
+local function buildTiktokIcon(card: Instance)
+	local box = create("Frame", {
+		Position = UDim2.fromOffset(20, 16),
+		Size = UDim2.fromOffset(46, 46),
+		BackgroundColor3 = Color3.fromRGB(14, 14, 18),
+		BorderSizePixel = 0,
+		Parent = card,
+	}, { corner(12) })
+	for _, layer in ipairs({
+		{ dx = -1.5, dy = -1, color = Color3.fromRGB(37, 244, 238) },
+		{ dx = 1.5, dy = 1, color = Color3.fromRGB(254, 44, 85) },
+		{ dx = 0, dy = 0, color = Color3.new(1, 1, 1) },
+	}) do
+		create("TextLabel", {
+			Position = UDim2.fromOffset(layer.dx, layer.dy),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 26,
+			TextColor3 = layer.color,
+			Text = "T",
+			Parent = box,
+		})
+	end
 end
 
-local hestiaStroke = stroke(HESTIA_HOT, 2, 0.55)
-hestiaStroke.Parent = hestiaLabel
-pulseTween(hestiaStroke, 1.2, { Transparency = 0.1 })
+local function createCreditCard(order: number, spec)
+	local hasUrl = spec.Url ~= ""
+	local cardStroke = spec.Accent and stroke(spec.Accent, 1.5, 0.35) or stroke(R("Stroke"), 1)
+	local card = registerSurface(create("Frame", {
+		Name = "Credit_" .. spec.Name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, 78),
+		BackgroundColor3 = R("Card"),
+		BorderSizePixel = 0,
+		Parent = creditsScroll,
+	}, { corner(14), cardStroke }))
 
-create("TextLabel", {
-	Name = "Emoji",
-	LayoutOrder = 2,
-	Size = UDim2.fromOffset(0, 48),
-	AutomaticSize = Enum.AutomaticSize.X,
-	BackgroundTransparency = 1,
-	Font = Enum.Font.Gotham,
-	TextSize = 34,
-	TextColor3 = Color3.new(1, 1, 1),
-	Text = "💯",
-	ZIndex = 3,
-	Parent = creditsRow,
+	spec.Icon(card)
+
+	create("TextLabel", {
+		Position = UDim2.fromOffset(84, 15),
+		Size = UDim2.new(1, -232, 0, 24),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 17,
+		TextColor3 = spec.Accent or R("Text"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = spec.Name,
+		Parent = card,
+	})
+
+	local sub = create("TextLabel", {
+		Position = UDim2.fromOffset(84, 42),
+		Size = UDim2.new(1, -232, 0, 18),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 12,
+		TextColor3 = R("SubText"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = card,
+	})
+	if hasUrl then
+		sub.Text = (string.gsub(spec.Url, "^https?://", ""))
+	else
+		bind(sub, "Credits_Soon")
+	end
+
+	local button = create("TextButton", {
+		Name = "Copy",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(124, 36),
+		BackgroundColor3 = spec.Accent and spec.AccentButton or R("Accent"),
+		BackgroundTransparency = hasUrl and 0 or 0.65,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextColor3 = spec.Accent and Color3.new(1, 1, 1) or R("AccentText"),
+		Parent = card,
+	}, { corner(10), create("UIScale", { Name = "PressScale" }) })
+	local binding = bind(button, hasUrl and "Credits_Copy" or "Credits_Soon")
+
+	if not hasUrl then
+		button.Active = false
+		return card
+	end
+
+	connect(button.MouseButton1Down, function()
+		tween(button.PressScale, 0.08, { Scale = 0.95 })
+	end)
+	connect(button.MouseButton1Up, function()
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+	connect(button.MouseLeave, function()
+		tween(button.PressScale, 0.12, { Scale = 1 })
+	end)
+
+	local token = 0
+	connect(button.MouseButton1Click, function()
+		if copyToClipboard(spec.Url) then
+			notify("SUCCESS", L("NotifCopied"), L("NotifCopiedDesc", { name = spec.Name }), 3)
+			token += 1
+			local mine = token
+			binding.Key = "Credits_Copied"
+			applyBinding(binding)
+			task.delay(1.6, function()
+				if mine == token and button.Parent then
+					binding.Key = "Credits_Copy"
+					applyBinding(binding)
+				end
+			end)
+		else
+			notify("WARNING", L("NotifCopyFail"), L("NotifCopyFailDesc", { url = spec.Url }), 6)
+		end
+	end)
+	return card
+end
+
+createSectionLabel(creditsScroll, "Credits_YouTube", 1)
+createCreditCard(2, { Name = "YouTube", Url = YOUTUBE_URL, Icon = buildYoutubeIcon })
+
+createSectionLabel(creditsScroll, "Credits_TikTok", 3)
+createCreditCard(4, {
+	Name = "Hestia",
+	Url = TIKTOK_HESTIA_URL,
+	Icon = buildTiktokIcon,
+	Accent = HESTIA_PINK,
+	AccentButton = HESTIA_HOT,
 })
+createCreditCard(5, { Name = "Jn Scripts", Url = TIKTOK_JN_URL, Icon = buildTiktokIcon })
+end -- fim dos créditos
 
 --------------------------------------------------------------------
 -- ABA: CRACKED (pílula vermelha / azul)
@@ -4743,8 +5782,9 @@ for index, info in ipairs(Games) do
 	createTab(info.Id, info.TabKey, info.Icon, index, gamePages[info.Id])
 end
 createTab("custom", "CustomUI", "C", #Games + 1, customPage)
-createTab("credits", "Credits", "H", #Games + 2, creditsPage)
-createTab("cracked", "Tab_Cracked", "!", #Games + 3, crackedPage)
+createTab("config", "Tab_Config", "Cf", #Games + 2, configPage)
+createTab("credits", "Credits", "H", #Games + 3, creditsPage)
+createTab("cracked", "Tab_Cracked", "!", #Games + 4, crackedPage)
 tabs.cracked.Button.Visible = false -- só aparece depois da brincadeira
 
 --------------------------------------------------------------------
@@ -4766,6 +5806,7 @@ setLanguage = function(code: string, silent: boolean?)
 	end
 
 	refreshLanguageButtons()
+	Config.refreshLanguage()
 	if not silent then
 		notify("INFO", L("NotifLanguage"), L("NotifLanguageDesc"))
 	end
@@ -4908,6 +5949,7 @@ connect(minimizeButton.MouseButton1Click, function()
 end)
 
 local function destroyHub()
+	Config.cleanup()
 	for _, loop in ipairs(loopTweens) do
 		loop:Cancel()
 	end
@@ -4937,10 +5979,14 @@ connect(closeButton.MouseButton1Click, function()
 end)
 
 connect(UserInputService.InputBegan, function(input, gameProcessed)
+	if Config.Capturing then
+		Config.handleCapture(input)
+		return
+	end
 	if gameProcessed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.RightShift then
+	if input.KeyCode == Config.Hotkey and os.clock() - Config.LastCapture > 0.25 then
 		setWindowVisible(not windowVisible)
 	end
 end)
