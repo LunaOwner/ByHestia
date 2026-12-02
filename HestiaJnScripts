@@ -1,7 +1,7 @@
 --!nonstrict
 --[[
 	BELLA HUB
-	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Configuração + Créditos
+	Abas: uma por jogo (Steal a Egg, TSB, JJS, MM2, Universal) + UI Personalizada + Configuração + Chat Global + Créditos
 	Temas: Premium Dark, Brasil, Estados Unidos, Jn Scripts, Halloween, Natal, Bella, Hacker (trocam ao vivo)
 	Idiomas: PT-BR / EN-US (trocam ao vivo)
 	Intro: logo dourado (3 barras + nome) antes do hub. Toque/clique pula.
@@ -425,6 +425,20 @@ local Localization = {
 		NotifJobIdCopiedDesc = "O JobId do servidor atual foi copiado.",
 		NotifReset = "Configuração",
 		NotifResetDesc = "Valores padrão restaurados.",
+
+		-- Chat global
+		Tab_Chat = "Chat",
+		Chat_Title = "Chat Global",
+		Chat_Desc = "Converse com quem está usando o Bella Hub.",
+		Chat_Placeholder = "Escreva uma mensagem...",
+		Chat_Send = "Enviar",
+		Chat_Empty = "Nenhuma mensagem ainda. Seja o primeiro!",
+		Chat_NotConfigured = "Chat não configurado (falta o link do servidor).",
+		Chat_NoHttp = "Seu executor não suporta requisições HTTP.",
+		Chat_Notif = "Chat",
+		Chat_RateLimit = "Calma! Espere um pouco antes de enviar outra mensagem.",
+		Chat_Banned = "Você não pode enviar mensagens no chat.",
+		Chat_Error = "Não foi possível falar com o servidor do chat.",
 	},
 	["en-US"] = {
 		Tab_Steal = "Steal a Egg",
@@ -570,6 +584,20 @@ local Localization = {
 		NotifJobIdCopiedDesc = "The current server JobId was copied.",
 		NotifReset = "Settings",
 		NotifResetDesc = "Default values restored.",
+
+		-- Global chat
+		Tab_Chat = "Chat",
+		Chat_Title = "Global Chat",
+		Chat_Desc = "Talk with everyone using Bella Hub.",
+		Chat_Placeholder = "Write a message...",
+		Chat_Send = "Send",
+		Chat_Empty = "No messages yet. Be the first!",
+		Chat_NotConfigured = "Chat not configured (server link missing).",
+		Chat_NoHttp = "Your executor doesn't support HTTP requests.",
+		Chat_Notif = "Chat",
+		Chat_RateLimit = "Slow down! Wait a moment before sending another message.",
+		Chat_Banned = "You can't send messages in the chat.",
+		Chat_Error = "Could not reach the chat server.",
 	},
 }
 
@@ -5332,6 +5360,351 @@ end
 end -- fim da interface de configuração
 
 --------------------------------------------------------------------
+-- ABA: CHAT GLOBAL (todos que usam o script conversam pelo seu servidor)
+--------------------------------------------------------------------
+local chatPage
+do
+-- Cole aqui o link do seu Worker, sem a barra no final. Ex: "https://bellacheats.SEUSUBDOMINIO.workers.dev"
+local CHAT_URL = ""
+-- Opcional: mesma chave configurada como CHAT_KEY no Worker (deixe "" se não usar)
+local CHAT_KEY = ""
+local MAX_ROWS = 80
+local POLL_INTERVAL = 3
+local SEND_COOLDOWN = 2
+local MAX_TEXT = 200
+
+chatPage = createPage("ChatPage")
+createHeader(chatPage, "Chat_Title", "Chat_Desc")
+
+local list = createScroll(chatPage, UDim2.fromOffset(0, 58), UDim2.new(1, 0, 1, -112))
+
+local function httpRequest(options)
+	local requestFunction = request or http_request or (syn and syn.request) or (fluxus and fluxus.request)
+	if not requestFunction then
+		return nil
+	end
+	local ok, response = pcall(requestFunction, options)
+	if ok and type(response) == "table" then
+		return response
+	end
+	return nil
+end
+
+local function chatHeaders(withBody: boolean)
+	local headers = {}
+	if withBody then
+		headers["Content-Type"] = "application/json"
+	end
+	if CHAT_KEY ~= "" then
+		headers["x-key"] = CHAT_KEY
+	end
+	return headers
+end
+
+local function decode(body)
+	if type(body) ~= "string" then
+		return nil
+	end
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(body)
+	end)
+	if ok and type(data) == "table" then
+		return data
+	end
+	return nil
+end
+
+-- Mensagem de estado (vazio / sem link / sem HTTP)
+local statusLabel = create("TextLabel", {
+	Name = "Status",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0, 58 + 120),
+	Size = UDim2.new(0.8, 0, 0, 40),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.Gotham,
+	TextSize = 13,
+	TextWrapped = true,
+	TextColor3 = R("SubText"),
+	Parent = chatPage,
+})
+local statusBinding = bind(statusLabel, "Chat_Empty")
+
+local hasHttp = (request or http_request or (syn and syn.request) or (fluxus and fluxus.request)) ~= nil
+if CHAT_URL == "" then
+	statusBinding.Key = "Chat_NotConfigured"
+	applyBinding(statusBinding)
+elseif not hasHttp then
+	statusBinding.Key = "Chat_NoHttp"
+	applyBinding(statusBinding)
+end
+
+-- Entrada de texto
+local inputRow = create("Frame", {
+	Name = "InputRow",
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, 0),
+	Size = UDim2.new(1, 0, 0, 40),
+	BackgroundTransparency = 1,
+	Parent = chatPage,
+})
+
+local box = create("TextBox", {
+	Name = "Input",
+	Size = UDim2.new(1, -100, 1, 0),
+	BackgroundColor3 = R("Card"),
+	BorderSizePixel = 0,
+	ClearTextOnFocus = false,
+	Font = Enum.Font.Gotham,
+	TextSize = 13,
+	TextColor3 = R("Text"),
+	PlaceholderColor3 = R("SubText"),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	Parent = inputRow,
+}, {
+	corner(10),
+	stroke(R("Stroke"), 1),
+	create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+})
+bind(box, "Chat_Placeholder", "PlaceholderText")
+
+connect(box:GetPropertyChangedSignal("Text"), function()
+	local cut = utf8.offset(box.Text, MAX_TEXT + 1)
+	if cut then
+		box.Text = string.sub(box.Text, 1, cut - 1)
+	end
+end)
+
+local sendButton = create("TextButton", {
+	Name = "Send",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 0, 0, 0),
+	Size = UDim2.fromOffset(92, 40),
+	BackgroundColor3 = R("Accent"),
+	AutoButtonColor = false,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	TextSize = 13,
+	TextColor3 = R("AccentText"),
+	Parent = inputRow,
+}, { corner(10), create("UIScale", { Name = "PressScale" }) })
+bind(sendButton, "Chat_Send")
+
+connect(sendButton.MouseButton1Down, function()
+	tween(sendButton.PressScale, 0.08, { Scale = 0.95 })
+end)
+connect(sendButton.MouseButton1Up, function()
+	tween(sendButton.PressScale, 0.12, { Scale = 1 })
+end)
+connect(sendButton.MouseLeave, function()
+	tween(sendButton.PressScale, 0.12, { Scale = 1 })
+end)
+
+-- Lista de mensagens
+local rows = {}
+local lastId = 0
+
+local function addMessage(message)
+	local userId = tonumber(message.userId) or 0
+	local own = userId == LocalPlayer.UserId
+
+	local row = create("Frame", {
+		Name = "Msg",
+		LayoutOrder = tonumber(message.id) or 0,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = R(own and "CardHover" or "Card"),
+		BorderSizePixel = 0,
+		Parent = list,
+	}, {
+		corner(10),
+		create("UIPadding", {
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, 8),
+			PaddingRight = UDim.new(0, 10),
+		}),
+	})
+
+	create("ImageLabel", {
+		Name = "Avatar",
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = R("Stroke"),
+		BorderSizePixel = 0,
+		Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
+		Parent = row,
+	}, { create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+
+	local display = tostring(message.display or message.name or "?")
+	local username = tostring(message.name or "")
+	create("TextLabel", {
+		Name = "Author",
+		Position = UDim2.fromOffset(44, 0),
+		Size = UDim2.new(1, -96, 0, 16),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextColor3 = R(own and "Accent2" or "Text"),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		RichText = false,
+		Text = (username ~= "" and username ~= display) and (display .. "  @" .. username) or display,
+		Parent = row,
+	})
+
+	local seconds = tonumber(message.ts)
+	create("TextLabel", {
+		Name = "Time",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 1),
+		Size = UDim2.fromOffset(44, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 11,
+		TextColor3 = R("SubText"),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = seconds and os.date("%H:%M", math.floor(seconds / 1000)) or "",
+		Parent = row,
+	})
+
+	create("TextLabel", {
+		Name = "Body",
+		Position = UDim2.fromOffset(44, 18),
+		Size = UDim2.new(1, -44, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 13,
+		TextColor3 = R("Text"),
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		RichText = false,
+		Text = tostring(message.text or ""),
+		Parent = row,
+	})
+
+	table.insert(rows, row)
+	if #rows > MAX_ROWS then
+		table.remove(rows, 1):Destroy()
+	end
+end
+
+local function scrollToBottom()
+	task.defer(function()
+		if list.Parent then
+			list.CanvasPosition = Vector2.new(0, math.max(0, list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y))
+		end
+	end)
+end
+
+local polling = false
+local function poll()
+	if polling or CHAT_URL == "" then
+		return
+	end
+	polling = true
+	local response = httpRequest({
+		Url = CHAT_URL .. "/chat/messages?after=" .. tostring(lastId),
+		Method = "GET",
+		Headers = chatHeaders(false),
+	})
+	polling = false
+
+	local data = response and response.StatusCode == 200 and decode(response.Body) or nil
+	if not data or type(data.messages) ~= "table" then
+		if #rows == 0 then
+			statusBinding.Key = hasHttp and "Chat_Error" or "Chat_NoHttp"
+			applyBinding(statusBinding)
+			statusLabel.Visible = true
+		end
+		return
+	end
+
+	local nearBottom = list.CanvasPosition.Y >= list.AbsoluteCanvasSize.Y - list.AbsoluteWindowSize.Y - 40
+	local firstLoad = lastId == 0
+	for _, message in ipairs(data.messages) do
+		local id = tonumber(message.id)
+		if id and id > lastId then
+			lastId = id
+			addMessage(message)
+		end
+	end
+
+	if #rows == 0 then
+		statusBinding.Key = "Chat_Empty"
+		applyBinding(statusBinding)
+		statusLabel.Visible = true
+	else
+		statusLabel.Visible = false
+		if firstLoad or nearBottom then
+			scrollToBottom()
+		end
+	end
+end
+
+local lastSend = 0
+local function sendMessage()
+	local text = string.gsub(box.Text, "^%s*(.-)%s*$", "%1")
+	if text == "" or CHAT_URL == "" then
+		return
+	end
+	if os.clock() - lastSend < SEND_COOLDOWN then
+		notify("WARNING", L("Chat_Notif"), L("Chat_RateLimit"), 3)
+		return
+	end
+	lastSend = os.clock()
+	box.Text = ""
+
+	task.spawn(function()
+		local response = httpRequest({
+			Url = CHAT_URL .. "/chat/send",
+			Method = "POST",
+			Headers = chatHeaders(true),
+			Body = HttpService:JSONEncode({
+				userId = LocalPlayer.UserId,
+				name = LocalPlayer.Name,
+				display = LocalPlayer.DisplayName,
+				text = text,
+			}),
+		})
+		local data = response and decode(response.Body) or nil
+		if data and data.ok then
+			poll()
+		elseif data and data.error == "rate" then
+			notify("WARNING", L("Chat_Notif"), L("Chat_RateLimit"), 3)
+		elseif data and data.error == "banned" then
+			notify("ERROR", L("Chat_Notif"), L("Chat_Banned"), 4)
+		else
+			notify("ERROR", L("Chat_Notif"), L("Chat_Error"), 4)
+		end
+	end)
+end
+
+connect(sendButton.MouseButton1Click, sendMessage)
+connect(box.FocusLost, function(enterPressed)
+	if enterPressed then
+		sendMessage()
+	end
+end)
+
+-- Só consulta o servidor com a aba aberta e a janela visível
+connect(chatPage:GetPropertyChangedSignal("Visible"), function()
+	if chatPage.Visible then
+		task.spawn(poll)
+	end
+end)
+task.spawn(function()
+	while gui.Parent do
+		if chatPage.Visible and windowVisible and CHAT_URL ~= "" then
+			poll()
+		end
+		task.wait(POLL_INTERVAL)
+	end
+end)
+end -- fim do chat
+
+--------------------------------------------------------------------
 -- ABA: CRÉDITOS (YouTube e TikTok com botão de copiar)
 --------------------------------------------------------------------
 local creditsPage
@@ -5372,29 +5745,17 @@ local function buildYoutubeIcon(card: Instance)
 	})
 end
 
-local function buildTiktokIcon(card: Instance)
-	local box = create("Frame", {
-		Position = UDim2.fromOffset(20, 16),
-		Size = UDim2.fromOffset(46, 46),
-		BackgroundColor3 = Color3.fromRGB(14, 14, 18),
-		BorderSizePixel = 0,
-		Parent = card,
-	}, { corner(12) })
-	for _, layer in ipairs({
-		{ dx = -1.5, dy = -1, color = Color3.fromRGB(37, 244, 238) },
-		{ dx = 1.5, dy = 1, color = Color3.fromRGB(254, 44, 85) },
-		{ dx = 0, dy = 0, color = Color3.new(1, 1, 1) },
-	}) do
-		create("TextLabel", {
-			Position = UDim2.fromOffset(layer.dx, layer.dy),
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBlack,
-			TextSize = 26,
-			TextColor3 = layer.color,
-			Text = "T",
-			Parent = box,
-		})
+local function buildImageIcon(imageId: string)
+	return function(card: Instance)
+		create("ImageLabel", {
+			Position = UDim2.fromOffset(20, 15),
+			Size = UDim2.fromOffset(48, 48),
+			BackgroundColor3 = Color3.fromRGB(14, 14, 18),
+			BorderSizePixel = 0,
+			Image = imageId,
+			ScaleType = Enum.ScaleType.Crop,
+			Parent = card,
+		}, { corner(12) })
 	end
 end
 
@@ -5501,11 +5862,11 @@ createSectionLabel(creditsScroll, "Credits_TikTok", 3)
 createCreditCard(4, {
 	Name = "Hestia",
 	Url = TIKTOK_HESTIA_URL,
-	Icon = buildTiktokIcon,
+	Icon = buildImageIcon("rbxassetid://112348393138628"),
 	Accent = HESTIA_PINK,
 	AccentButton = HESTIA_HOT,
 })
-createCreditCard(5, { Name = "Jn Scripts", Url = TIKTOK_JN_URL, Icon = buildTiktokIcon })
+createCreditCard(5, { Name = "Jn Scripts", Url = TIKTOK_JN_URL, Icon = buildImageIcon("rbxassetid://132701355152338") })
 end -- fim dos créditos
 
 --------------------------------------------------------------------
@@ -5783,8 +6144,9 @@ for index, info in ipairs(Games) do
 end
 createTab("custom", "CustomUI", "C", #Games + 1, customPage)
 createTab("config", "Tab_Config", "Cf", #Games + 2, configPage)
-createTab("credits", "Credits", "H", #Games + 3, creditsPage)
-createTab("cracked", "Tab_Cracked", "!", #Games + 4, crackedPage)
+createTab("chat", "Tab_Chat", "Ch", #Games + 3, chatPage)
+createTab("credits", "Credits", "H", #Games + 4, creditsPage)
+createTab("cracked", "Tab_Cracked", "!", #Games + 5, crackedPage)
 tabs.cracked.Button.Visible = false -- só aparece depois da brincadeira
 
 --------------------------------------------------------------------
