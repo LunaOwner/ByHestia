@@ -697,6 +697,14 @@ local Scripts = {
 		TagKey = "TagMedium",
 		Url = "https://moondiety.com/loader",
 	},
+	{
+		Id = "cloudhub",
+		Name = "CloudHub",
+		Game = "steal",
+		Section = "medium",
+		TagKey = "TagMedium",
+		Url = "https://raw.githubusercontent.com/ClouthubOnTop/Loader/main/main.lua",
+	},
 	-- The Strongest Battlegrounds
 	{
 		Id = "kittyware",
