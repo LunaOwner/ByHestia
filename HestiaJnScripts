@@ -5414,21 +5414,38 @@ local function decode(body)
 	return nil
 end
 
--- Contador de usuários online (canto do cabeçalho)
-local onlineLabel = create("TextLabel", {
+-- Contador de usuários online (barra superior, ao lado do cronômetro)
+local onlinePill = create("Frame", {
 	Name = "Online",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, 0, 0, 5),
-	Size = UDim2.fromOffset(150, 18),
+	LayoutOrder = 4,
+	Size = UDim2.fromOffset(0, 22),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundColor3 = R("Card"),
+	BorderSizePixel = 0,
+	Visible = false,
+	Parent = brandRow,
+}, {
+	corner(7),
+	stroke(R("Stroke"), 1),
+	create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }),
+})
+local onlineLabel = create("TextLabel", {
+	Name = "Label",
+	Size = UDim2.fromOffset(0, 22),
+	AutomaticSize = Enum.AutomaticSize.X,
 	BackgroundTransparency = 1,
 	Font = Enum.Font.GothamBold,
 	TextSize = 12,
 	TextColor3 = R("Accent2"),
-	TextXAlignment = Enum.TextXAlignment.Right,
 	Text = "",
-	Visible = false,
-	Parent = chatPage,
+	Parent = onlinePill,
 })
+-- bandeira/abóbora/árvore do tema passam para depois do contador
+for _, child in ipairs(brandRow:GetChildren()) do
+	if child:IsA("GuiObject") and child ~= onlinePill and child.LayoutOrder == 4 then
+		child.LayoutOrder = 5
+	end
+end
 
 -- Mensagem de estado (vazio / sem link / sem HTTP)
 local statusLabel = create("TextLabel", {
@@ -5715,7 +5732,7 @@ local function sendPing()
 	local data = response and response.StatusCode == 200 and decode(response.Body) or nil
 	if data and tonumber(data.online) then
 		onlineLabel.Text = string.format("● %d online", data.online)
-		onlineLabel.Visible = true
+		onlinePill.Visible = true
 	end
 end
 
