@@ -5365,7 +5365,7 @@ end -- fim da interface de configuração
 local chatPage
 do
 -- Cole aqui o link do seu Worker, sem a barra no final. Ex: "https://bellacheats.SEUSUBDOMINIO.workers.dev"
-local CHAT_URL = ""
+local CHAT_URL = "https://bellachat.bellaloader.workers.dev"
 -- Opcional: mesma chave configurada como CHAT_KEY no Worker (deixe "" se não usar)
 local CHAT_KEY = ""
 local MAX_ROWS = 80
