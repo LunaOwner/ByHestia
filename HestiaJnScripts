@@ -5639,6 +5639,56 @@ local function addMessage(message)
 		Parent = row,
 	})
 
+	-- botão de apagar (só aparece para o dono, que define BellaOwnerKey)
+	local ownerKey = getgenv and getgenv().BellaOwnerKey
+	if type(ownerKey) == "string" and ownerKey ~= "" and tonumber(message.id) then
+		local body = row:FindFirstChild("Body")
+		if body then
+			body.Size = UDim2.new(1, -72, 0, 0)
+		end
+		local deleteButton = create("TextButton", {
+			Name = "Delete",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, 0, 1, 0),
+			Size = UDim2.fromOffset(22, 22),
+			BackgroundColor3 = Color3.fromRGB(255, 70, 70),
+			BackgroundTransparency = 0.8,
+			AutoButtonColor = false,
+			BorderSizePixel = 0,
+			Font = Enum.Font.GothamBold,
+			TextSize = 12,
+			TextColor3 = Color3.fromRGB(255, 90, 90),
+			Text = "X",
+			Parent = row,
+		}, { corner(6) })
+		local busy = false
+		connect(deleteButton.Activated, function()
+			if busy then
+				return
+			end
+			busy = true
+			task.spawn(function()
+				local response = httpRequest({
+					Url = CHAT_URL .. "/chat/delete",
+					Method = "POST",
+					Headers = chatHeaders(true),
+					Body = HttpService:JSONEncode({ userId = LocalPlayer.UserId, id = tonumber(message.id) }),
+				})
+				local data = response and decode(response.Body) or nil
+				if data and data.ok then
+					local index = table.find(rows, row)
+					if index then
+						table.remove(rows, index)
+					end
+					row:Destroy()
+				else
+					busy = false
+					notify("ERROR", L("Chat_Notif"), L("Chat_Error"), 4)
+				end
+			end)
+		end)
+	end
+
 	table.insert(rows, row)
 	if #rows > MAX_ROWS then
 		table.remove(rows, 1):Destroy()
