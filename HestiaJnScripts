@@ -5414,6 +5414,22 @@ local function decode(body)
 	return nil
 end
 
+-- Contador de usuários online (canto do cabeçalho)
+local onlineLabel = create("TextLabel", {
+	Name = "Online",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, 0, 0, 5),
+	Size = UDim2.fromOffset(150, 18),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	TextSize = 12,
+	TextColor3 = R("Accent2"),
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Text = "",
+	Visible = false,
+	Parent = chatPage,
+})
+
 -- Mensagem de estado (vazio / sem link / sem HTTP)
 local statusLabel = create("TextLabel", {
 	Name = "Status",
@@ -5685,6 +5701,28 @@ connect(sendButton.MouseButton1Click, sendMessage)
 connect(box.FocusLost, function(enterPressed)
 	if enterPressed then
 		sendMessage()
+	end
+end)
+
+-- Avisa o servidor que está online (a cada 30s, mesmo fora da aba Chat) e lê o total
+local function sendPing()
+	local response = httpRequest({
+		Url = CHAT_URL .. "/chat/ping",
+		Method = "POST",
+		Headers = chatHeaders(true),
+		Body = HttpService:JSONEncode({ userId = LocalPlayer.UserId }),
+	})
+	local data = response and response.StatusCode == 200 and decode(response.Body) or nil
+	if data and tonumber(data.online) then
+		onlineLabel.Text = string.format("● %d online", data.online)
+		onlineLabel.Visible = true
+	end
+end
+
+task.spawn(function()
+	while gui.Parent and CHAT_URL ~= "" do
+		sendPing()
+		task.wait(30)
 	end
 end)
 
