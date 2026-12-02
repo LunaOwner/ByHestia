@@ -439,6 +439,7 @@ local Localization = {
 		Chat_RateLimit = "Calma! Espere um pouco antes de enviar outra mensagem.",
 		Chat_Banned = "Você não pode enviar mensagens no chat.",
 		Chat_Error = "Não foi possível falar com o servidor do chat.",
+		Chat_Reserved = "Esse ID é reservado ao dono do Bella Hub.",
 	},
 	["en-US"] = {
 		Tab_Steal = "Steal a Egg",
@@ -598,6 +599,7 @@ local Localization = {
 		Chat_RateLimit = "Slow down! Wait a moment before sending another message.",
 		Chat_Banned = "You can't send messages in the chat.",
 		Chat_Error = "Could not reach the chat server.",
+		Chat_Reserved = "This ID is reserved for the Bella Hub owner.",
 	},
 }
 
@@ -5398,8 +5400,15 @@ local function httpRequest(options)
 	return nil
 end
 
+local OWNER_GOLD = Color3.fromRGB(255, 200, 60)
+
 local function chatHeaders(withBody: boolean)
 	local headers = {}
+	-- senha do dono: defina antes do loadstring com getgenv().BellaOwnerKey = "sua senha"
+	local ownerKey = getgenv and getgenv().BellaOwnerKey
+	if withBody and type(ownerKey) == "string" and ownerKey ~= "" then
+		headers["x-owner-key"] = ownerKey
+	end
 	if withBody then
 		headers["Content-Type"] = "application/json"
 	end
@@ -5548,6 +5557,7 @@ local lastId = 0
 local function addMessage(message)
 	local userId = tonumber(message.userId) or 0
 	local own = userId == LocalPlayer.UserId
+	local owner = message.role == "owner"
 
 	local row = create("Frame", {
 		Name = "Msg",
@@ -5567,6 +5577,10 @@ local function addMessage(message)
 		}),
 	})
 
+	if owner then
+		stroke(OWNER_GOLD, 1, 0.4).Parent = row
+	end
+
 	create("ImageLabel", {
 		Name = "Avatar",
 		Size = UDim2.fromOffset(34, 34),
@@ -5585,11 +5599,11 @@ local function addMessage(message)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 13,
-		TextColor3 = R(own and "Accent2" or "Text"),
+		TextColor3 = owner and OWNER_GOLD or R(own and "Accent2" or "Text"),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		RichText = false,
-		Text = (username ~= "" and username ~= display) and (display .. "  @" .. username) or display,
+		Text = (owner and "👑 " or "") .. ((username ~= "" and username ~= display) and (display .. "  @" .. username) or display) .. (owner and "  OWNER" or ""),
 		Parent = row,
 	})
 
@@ -5714,6 +5728,8 @@ local function sendMessage()
 			poll()
 		elseif data and data.error == "rate" then
 			notify("WARNING", L("Chat_Notif"), L("Chat_RateLimit"), 3)
+		elseif data and data.error == "reserved" then
+			notify("ERROR", L("Chat_Notif"), L("Chat_Reserved"), 5)
 		elseif data and data.error == "banned" then
 			notify("ERROR", L("Chat_Notif"), L("Chat_Banned"), 4)
 		else
