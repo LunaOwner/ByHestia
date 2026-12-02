@@ -5733,12 +5733,13 @@ local function sendMessage()
 		elseif data and data.error == "banned" then
 			notify("ERROR", L("Chat_Notif"), L("Chat_Banned"), 4)
 		else
-			notify("ERROR", L("Chat_Notif"), L("Chat_Error"), 4)
+			local detail = response and ("HTTP " .. tostring(response.StatusCode)) or "sem resposta (request)"
+			notify("ERROR", L("Chat_Notif"), L("Chat_Error") .. " [" .. detail .. "]", 5)
 		end
 	end)
 end
 
-connect(sendButton.MouseButton1Click, sendMessage)
+connect(sendButton.Activated, sendMessage)
 connect(box.FocusLost, function(enterPressed)
 	if enterPressed then
 		sendMessage()
